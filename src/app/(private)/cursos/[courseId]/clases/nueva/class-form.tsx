@@ -1,15 +1,19 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
-import { AlertCircle, CircleCheck, CircleX } from "lucide-react";
+import { AlertCircle, CircleCheck, CircleX, Copy } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  CLASS_MESSAGES,
   CLASS_NAME_MAX_LENGTH,
   classSchema,
+  findRegisteredRecording,
   ZOOM_RECORDING_PREFIX,
+  type RegisteredRecording,
 } from "@/lib/classes/schema";
 import { registerClassAction, type RegisterClassState } from "./actions";
 
@@ -24,6 +28,8 @@ type ClassFormProps = {
   initialZoomUrl?: string;
   submitLabel?: string;
   pendingLabel?: string;
+  // HU12: grabaciones ya registradas en el curso, para avisar en cuanto se pega un enlace repetido
+  registeredRecordings?: RegisteredRecording[];
 };
 
 export function ClassForm({
@@ -34,6 +40,7 @@ export function ClassForm({
   initialZoomUrl = "",
   submitLabel = "Registrar clase",
   pendingLabel = "Registrando clase…",
+  registeredRecordings = [],
 }: ClassFormProps) {
   const [state, formAction, pending] = useActionState(action, initialState);
   // Campos controlados: se validan con cada tecla y no se borran si el servidor responde con un error
@@ -44,8 +51,12 @@ export function ClassForm({
   const nameIsValid = classSchema.shape.name.safeParse(name).success;
   const zoomUrlCheck = classSchema.shape.zoomUrl.safeParse(zoomUrl);
   const zoomUrlIsEmpty = zoomUrl.trim() === "";
-  // Criterio 3: el envío se habilita solo con el nombre escrito y un enlace válido
-  const canSubmit = nameIsValid && zoomUrlCheck.success;
+  // HU12: el enlace es de una grabación que ya tiene otra clase del curso
+  const duplicate = zoomUrlCheck.success
+    ? findRegisteredRecording(registeredRecordings, zoomUrl, classId)
+    : null;
+  // Criterio 3 (HU08): el envío se habilita solo con el nombre escrito y un enlace válido que no esté repetido
+  const canSubmit = nameIsValid && zoomUrlCheck.success && !duplicate;
 
   return (
     <form action={formAction} noValidate className="flex flex-col gap-4">
@@ -56,7 +67,10 @@ export function ClassForm({
         <Alert variant="destructive">
           <AlertCircle aria-hidden />
           <AlertDescription className="text-destructive">
-            {state.formError}
+            <p>{state.formError}</p>
+            {state.duplicateClass && (
+              <DuplicateClassLink courseId={courseId} duplicate={state.duplicateClass} />
+            )}
           </AlertDescription>
         </Alert>
       )}
@@ -97,7 +111,7 @@ export function ClassForm({
           required
           value={zoomUrl}
           onChange={(event) => setZoomUrl(event.target.value)}
-          aria-invalid={!zoomUrlIsEmpty && !zoomUrlCheck.success}
+          aria-invalid={(!zoomUrlIsEmpty && !zoomUrlCheck.success) || Boolean(duplicate)}
           aria-describedby="zoomUrl-status"
           disabled={pending}
           className="h-10"
@@ -108,6 +122,15 @@ export function ClassForm({
             <p className="text-xs break-words text-muted-foreground">
               Cópialo desde Zoom. Debe empezar con {ZOOM_RECORDING_PREFIX}
             </p>
+          ) : duplicate ? (
+            // HU12, escenario 1: se avisa al pegar el enlace y se ofrece abrir la clase existente
+            <div className="flex flex-col gap-1 text-sm text-destructive">
+              <p className="flex items-center gap-1.5">
+                <Copy className="size-4 shrink-0" aria-hidden />
+                {CLASS_MESSAGES.duplicate}
+              </p>
+              <DuplicateClassLink courseId={courseId} duplicate={duplicate} />
+            </div>
           ) : zoomUrlCheck.success ? (
             <p className="flex items-center gap-1.5 text-sm text-green-400">
               <CircleCheck className="size-4 shrink-0" aria-hidden />
@@ -139,7 +162,7 @@ export function ClassForm({
             id="submit-hint"
             className="text-center text-xs text-muted-foreground"
           >
-            {missingFieldsHint(nameIsValid, zoomUrlCheck.success)}
+            {missingFieldsHint(nameIsValid, zoomUrlCheck.success, Boolean(duplicate))}
           </p>
         )}
       </div>
@@ -147,8 +170,27 @@ export function ClassForm({
   );
 }
 
+// HU12: acceso a la clase que ya tiene esa grabación
+function DuplicateClassLink({
+  courseId,
+  duplicate,
+}: {
+  courseId: string;
+  duplicate: { id: string; name: string };
+}) {
+  return (
+    <Link
+      href={`/cursos/${courseId}/clases/${duplicate.id}`}
+      className="font-medium break-words underline underline-offset-3"
+    >
+      Ver la clase «{duplicate.name}»
+    </Link>
+  );
+}
+
 // Explica por qué el botón sigue deshabilitado
-function missingFieldsHint(nameIsValid: boolean, zoomUrlIsValid: boolean) {
+function missingFieldsHint(nameIsValid: boolean, zoomUrlIsValid: boolean, isDuplicate: boolean) {
+  if (isDuplicate) return "Abre la clase existente o pega el enlace de otra grabación.";
   if (!nameIsValid && !zoomUrlIsValid) {
     return "Escribe el nombre de la clase y pega un enlace válido para continuar.";
   }

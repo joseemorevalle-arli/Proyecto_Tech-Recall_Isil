@@ -10,6 +10,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { requireSession } from "@/lib/auth/session";
+import { listRegisteredRecordings } from "@/lib/classes/queries";
 import { getCourse } from "@/lib/courses/queries";
 import { CourseNoAccess } from "../../course-no-access";
 import { ClassForm } from "./class-form";
@@ -26,6 +27,9 @@ export default async function NuevaClasePage({ params }: NuevaClasePageProps) {
   const course = await getCourse(uid, courseId);
 
   if (!course) return <CourseNoAccess />;
+
+  // HU12: con esta lista el formulario avisa al instante si el enlace ya está registrado
+  const registeredRecordings = await listRegisteredRecordings(uid, course.id);
 
   return (
     <section className="mx-auto flex w-full max-w-lg flex-col gap-6">
@@ -48,7 +52,7 @@ export default async function NuevaClasePage({ params }: NuevaClasePageProps) {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <ClassForm courseId={course.id} />
+          <ClassForm courseId={course.id} registeredRecordings={registeredRecordings} />
         </CardContent>
       </Card>
     </section>

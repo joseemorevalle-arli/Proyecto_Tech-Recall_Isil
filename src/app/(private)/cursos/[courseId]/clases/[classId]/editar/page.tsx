@@ -4,7 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireSession } from "@/lib/auth/session";
-import { getClass } from "@/lib/classes/queries";
+import { getClass, listRegisteredRecordings } from "@/lib/classes/queries";
 import { getCourse } from "@/lib/courses/queries";
 import { CourseNoAccess } from "../../../course-no-access";
 import { ClassForm } from "../../nueva/class-form";
@@ -22,7 +22,11 @@ export default async function EditarClasePage({ params }: EditarClasePageProps) 
   const course = await getCourse(uid, courseId);
   if (!course) return <CourseNoAccess />;
 
-  const item = await getClass(uid, course.id, classId);
+  const [item, registeredRecordings] = await Promise.all([
+    getClass(uid, course.id, classId),
+    // HU12: para avisar si el nuevo enlace es la grabación de otra clase del curso
+    listRegisteredRecordings(uid, course.id),
+  ]);
 
   return (
     <section className="mx-auto flex w-full max-w-lg flex-col gap-6">
@@ -55,6 +59,7 @@ export default async function EditarClasePage({ params }: EditarClasePageProps) 
               initialZoomUrl={item.zoomUrl}
               submitLabel="Guardar cambios"
               pendingLabel="Guardando cambios…"
+              registeredRecordings={registeredRecordings}
             />
           </CardContent>
         )}
