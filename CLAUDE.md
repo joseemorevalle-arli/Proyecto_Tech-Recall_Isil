@@ -77,7 +77,7 @@ En el Sprint 1 cada integrante desarrolla 2 HU completas (front y back). **José
 
 Anota aquí, en una línea cada una, las decisiones que José confirme (por ejemplo, cómo se maneja la sesión), para que las próximas sesiones y el resto del equipo las sigan.
 
-- (15/10/2026) Next.js 15.5.28 en lugar de 15.3: la rama 15.3 ya no recibe parches y su último parche (15.3.9) tiene 2 vulnerabilidades críticas (RCE). Se fija la versión exacta.
+- (15/10/2026) Next.js 15.5.28 en lugar de 15.3: la rama 15.3 ya no recibe parches y su último parche (15.3.9) tiene 2 vulnerabilidades críticas (RCE). Se fija la versión exacta. (18/11/2026) Subida a 15.5.29, último parche de la rama 15.5.
 - (15/10/2026) Autenticación 100 % en el servidor: el navegador no usa el SDK cliente de Firebase; `FIREBASE_API_KEY` va sin `NEXT_PUBLIC_`. Registro con `createUser` del Admin SDK + `users/{uid}`; inicio de sesión con el REST `accounts:signInWithPassword` + `createSessionCookie` (5 días, `httpOnly`, `secure` en producción, `sameSite: 'lax'`).
 - (15/10/2026) `middleware.ts` solo revisa que exista la cookie (sin `firebase-admin`). La verificación real es `requireSession()` (`verifySessionCookie(cookie, true)`, con React `cache`), que llaman el layout privado, **cada página privada y cada Server Action**, porque el layout no se vuelve a ejecutar al navegar entre páginas.
 - (15/10/2026) Las demás HU leen y escriben datos en el servidor, filtrando por el `uid` que devuelve `requireSession()`, dentro de `users/{uid}`.
