@@ -90,6 +90,8 @@ Anota aquí, en una línea cada una, las decisiones que José confirme (por ejem
 
 - (04/11/2026) Sprint 3: el detalle de la clase (`/cursos/{courseId}/clases/{classId}`) reúne grabación (HU13), transcripción (HU09/HU17), resumen (HU10) y cuestionario (HU11). El resumen va en el documento de la clase (`summary`, con la frase de respaldo de cada tema); los intentos de la HU14 en `users/{uid}/quizAttempts`, con el puntaje calculado en el servidor. La HU04 usa el envío de correos de Firebase Auth (`sendOobCode`); el reenvío cambia un `createCustomToken` por un idToken; las generaciones consultan `isEmailVerified(uid)` (no la cookie). Pendiente de confirmar por José.
 
+- (18/11/2026) Sprint 4: trabajo en la rama `feature/sprint-4` (como el Sprint 3), con commits por subtarea. HU12: una clase duplicada es otra del **mismo curso** con el mismo código de grabación (lo que va después de `/rec/play/`, sin parámetros); el formulario avisa al pegar el enlace y las Server Actions de registrar y editar lo vuelven a comprobar.
+
 ## Reglas académicas (importantes)
 
 - Los artefactos del curso tienen que ser **reales**. Nunca inventes resultados de pruebas, dailies, fechas, métricas, capturas ni datos de usuarios. Si falta un dato, pregúntalo o déjalo marcado como pendiente.

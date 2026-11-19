@@ -136,6 +136,14 @@ Cada clase es un documento en `users/{uid}/courses/{courseId}/classes/{classId}`
 - En la lista de clases, el lápiz abre `/cursos/{courseId}/clases/{classId}/editar` (el mismo formulario del registro, con los datos actuales y las mismas reglas del enlace y del nombre) y el tacho pide confirmación antes de eliminarla.
 - Las acciones (`src/app/(private)/cursos/[courseId]/clases/[classId]/actions.ts`) exigen sesión, comprueban que el curso sea del estudiante y que la clase pertenezca a ese curso (`getClass`). Con un curso ajeno responden «No tienes acceso a este curso»; con una clase que no está en el curso, «No encontramos esa clase…».
 
+### Clase duplicada (HU12)
+
+- Una grabación se identifica por su código: lo que va después de `/rec/play/`, sin los parámetros (`zoomRecordingId` en `src/lib/classes/schema.ts`). Así, dos enlaces de la misma grabación con `?pwd=` o `?startTime=` distintos cuentan como la misma clase.
+- La detección es **por curso**, como dice el criterio: la misma grabación puede estar en dos cursos distintos.
+- La página de registrar (y la de editar) lee las grabaciones del curso con `listRegisteredRecordings(uid, courseId)` y se las pasa al formulario. En cuanto el estudiante pega un enlace repetido, ve «Esta clase ya fue registrada» con el enlace a la clase existente y el botón se deshabilita.
+- Las Server Actions de registrar y editar vuelven a comprobarlo con `findRegisteredRecording` antes de guardar (no confían en el navegador). Al editar, la propia clase no cuenta como duplicada.
+- No hace falta un campo nuevo ni un índice: un curso tiene pocas clases y se comparan en el servidor, lo que también cubre las clases registradas antes de la HU12.
+
 ## Transcripción de la clase (HU09)
 
 En la lista de clases, cada clase tiene el botón «Obtener transcripción». Al pulsarlo, la acción `processClassAction` (`src/app/(private)/cursos/[courseId]/clases/[classId]/actions.ts`) lee el enlace de Zoom **de la clase guardada** (nunca del formulario), pide la transcripción y la guarda en el mismo documento de la clase:
