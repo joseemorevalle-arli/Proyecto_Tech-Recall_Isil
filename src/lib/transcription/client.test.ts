@@ -97,7 +97,13 @@ test("si no hay conexión con el servicio es un error", async () => {
 test("si el servicio tarda más del tiempo máximo (arranque en frío) es un error", async () => {
   const slow = (async (_input: string | URL | Request, init?: RequestInit) =>
     new Promise<Response>((_resolve, reject) => {
-      init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+      // AbortSignal.timeout no mantiene vivo el proceso: sin este temporizador, Node 22 termina
+      // la prueba antes de que venza el tiempo máximo y la cancela (junto con las siguientes)
+      const keepAlive = setTimeout(() => {}, 5000);
+      init?.signal?.addEventListener("abort", () => {
+        clearTimeout(keepAlive);
+        reject(init.signal?.reason);
+      });
     })) as typeof fetch;
   const result = await fetchTranscript(ZOOM_URL, { ...config, timeoutMs: 20 }, slow);
   assert.deepEqual(result, { status: "error", message: TRANSCRIPT_MESSAGES.serviceUnavailable });
