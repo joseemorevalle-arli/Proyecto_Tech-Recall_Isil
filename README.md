@@ -234,6 +234,12 @@ Al terminar un cuestionario («Ver mi puntaje»), el intento se guarda en `users
 - En los emuladores no se envía ningún correo: el enlace se ve en el registro del emulador de Auth y en `http://127.0.0.1:9099/emulator/v1/projects/demo-recall-isil/oobCodes`. Las cuentas de demostración (`npm run seed:demo`) se crean ya verificadas.
 - Las cuentas creadas antes de la HU04 no están verificadas: verán el aviso y tendrán que pulsar «Reenviar enlace».
 
+## Página de inicio (HU01)
+
+- `src/app/page.tsx` es la página de inicio. Primero llama a `getSession()`: con una sesión **válida** (verificada en el servidor, no solo la cookie presente) redirige a «Mis cursos»; si no, muestra qué hace Recall ISIL, los 3 pasos (Sílabo, Clase, Repaso) y los botones «Crear cuenta» e «Iniciar sesión».
+- Como se verifica la sesión y no solo la cookie, una cookie vencida muestra la página de inicio y no provoca bucles de redirección.
+- El logo de «Crear cuenta» e «Iniciar sesión» vuelve a la página de inicio.
+
 ## Riesgos conocidos
 
 - El mensaje «Este correo ya está registrado» (criterio de HU02) revela que un correo tiene cuenta.

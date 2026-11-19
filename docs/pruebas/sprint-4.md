@@ -18,3 +18,13 @@ Proyecto Recall ISIL · Grupo 1. Las columnas **Resultado QA** y **Validación P
 | HU12-05 | Editar sin cambiar la grabación | Editar la clase de HU12-01, cambiar solo el nombre y guardar. | Se guarda: la propia clase no cuenta como duplicada. | Cumplido. | _(pendiente)_ |
 | HU12-06 | Misma grabación en otro curso | En otro curso, registrar la grabación de HU12-01. | Se registra: la detección es por curso, como dice el criterio («en mi curso»). | Cumplido. | _(pendiente)_ |
 | HU12-07 | Pruebas automáticas | `npm test` | Pasan las pruebas de `src/lib/classes/schema.test.ts` (código de la grabación, escenarios 1 y 2, edición, mensaje exacto). | 161 de 161 pruebas pasan. | _(pendiente)_ |
+
+## HU01 · Página de inicio con la propuesta de valor
+
+| ID | Escenario | Pasos | Resultado esperado | Resultado del desarrollador | Resultado QA |
+|---|---|---|---|---|---|
+| HU01-01 | Visitante sin sesión (escenario 1) | En una ventana sin sesión, abrir la dirección de la plataforma (`/`). | Se ve qué hace Recall ISIL, «Cómo funciona» con los 3 pasos (Sílabo, Clase, Repaso) y los botones «Crear cuenta» e «Iniciar sesión». | Cumplido. | _(pendiente)_ |
+| HU01-02 | Botones de acceso | Pulsar «Crear cuenta» y luego, desde la página de inicio, «Iniciar sesión». | Llevan a `/crear-cuenta` y a `/iniciar-sesion`. El logo de esas pantallas vuelve a la página de inicio. | Cumplido (enlaces revisados). | _(pendiente)_ |
+| HU01-03 | Estudiante con sesión (escenario 2) | Con la sesión iniciada, abrir `/`. | Va directo a «Mis cursos». | Cumplido. | _(pendiente)_ |
+| HU01-04 | Cookie vencida o alterada | Abrir `/` con una cookie de sesión que no es válida. | Se muestra la página de inicio, sin bucles de redirección. | Cumplido (probado con una cookie falsa: respuesta 200 con la página de inicio). | _(pendiente)_ |
+| HU01-05 | Responsive | Abrir `/` en un móvil (375 px) y en escritorio. | Todo se lee sin desplazamiento horizontal; en móvil los botones ocupan todo el ancho y los pasos se apilan. | Cumplido (ancho de la página = 375 px en móvil). | _(pendiente)_ |
