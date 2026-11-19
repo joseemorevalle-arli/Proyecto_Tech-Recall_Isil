@@ -5,10 +5,11 @@ import { redirect } from "next/navigation";
 import { FieldValue } from "firebase-admin/firestore";
 import { firstErrors, type FieldErrors } from "@/lib/auth/schemas";
 import { requireSession } from "@/lib/auth/session";
-import { classesCollection } from "@/lib/classes/queries";
+import { classesCollection, listRegisteredRecordings } from "@/lib/classes/queries";
 import {
   CLASS_MESSAGES,
   classSchema,
+  findRegisteredRecording,
   type ClassInput,
 } from "@/lib/classes/schema";
 import { getCourse } from "@/lib/courses/queries";
@@ -16,6 +17,8 @@ import { getCourse } from "@/lib/courses/queries";
 export type RegisterClassState = {
   fieldErrors?: FieldErrors<ClassInput>;
   formError?: string;
+  // HU12: la clase que ya tiene esa grabación, para enlazarla desde el aviso
+  duplicateClass?: { id: string; name: string };
 };
 
 const GENERIC_ERROR =
@@ -46,6 +49,15 @@ export async function registerClassAction(
     const course = await getCourse(uid, courseId);
     if (!course) {
       return { formError: CLASS_MESSAGES.noAccess };
+    }
+
+    // HU12: si la grabación ya está registrada en el curso, no se guarda ni se procesa de nuevo
+    const duplicate = findRegisteredRecording(await listRegisteredRecordings(uid, course.id), zoomUrl);
+    if (duplicate) {
+      return {
+        formError: CLASS_MESSAGES.duplicate,
+        duplicateClass: { id: duplicate.id, name: duplicate.name },
+      };
     }
 
     const classDoc = await classesCollection(uid, course.id).add({

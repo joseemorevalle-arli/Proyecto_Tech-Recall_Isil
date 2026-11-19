@@ -5,8 +5,8 @@ import { redirect } from "next/navigation";
 import { FieldValue } from "firebase-admin/firestore";
 import { firstErrors } from "@/lib/auth/schemas";
 import { requireSession } from "@/lib/auth/session";
-import { classesCollection, getClass } from "@/lib/classes/queries";
-import { CLASS_MESSAGES, classSchema } from "@/lib/classes/schema";
+import { classesCollection, getClass, listRegisteredRecordings } from "@/lib/classes/queries";
+import { CLASS_MESSAGES, classSchema, findRegisteredRecording } from "@/lib/classes/schema";
 import { getCourse } from "@/lib/courses/queries";
 import { deleteAttempts } from "@/lib/quiz/attempt-queries";
 import {
@@ -62,6 +62,19 @@ export async function editClassAction(
   try {
     const own = await ownClass(courseId, classId);
     if ("error" in own) return { formError: own.error };
+
+    // HU12: el nuevo enlace no puede ser la grabación de otra clase del curso (la propia sí cuenta como válida)
+    const duplicate = findRegisteredRecording(
+      await listRegisteredRecordings(uid, own.course.id),
+      parsed.data.zoomUrl,
+      own.found.id,
+    );
+    if (duplicate) {
+      return {
+        formError: CLASS_MESSAGES.duplicate,
+        duplicateClass: { id: duplicate.id, name: duplicate.name },
+      };
+    }
 
     await classesCollection(uid, own.course.id)
       .doc(own.found.id)

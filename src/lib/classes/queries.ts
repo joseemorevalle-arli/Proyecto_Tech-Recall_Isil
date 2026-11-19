@@ -4,6 +4,7 @@ import { z } from "zod";
 import { adminDb } from "@/lib/firebase/admin";
 import { quizSchema, type Quiz } from "@/lib/quiz/schema";
 import { summarySchema, type Summary } from "@/lib/summary/schema";
+import { zoomRecordingId, type RegisteredRecording } from "@/lib/classes/schema";
 
 // Forma de una clase guardada en users/{uid}/courses/{courseId}/classes/{classId}.
 // Al leer no se repite la validación del enlace: si la regla cambia, las clases antiguas se siguen mostrando.
@@ -113,6 +114,26 @@ export async function getClassContent(
 
 // HU11: lo mismo que getClassContent (se mantiene el nombre que ya usan el cuestionario y sus acciones)
 export const getClassQuiz = getClassContent;
+
+// HU12: grabaciones ya registradas en el curso. Un curso tiene pocas clases, así que se comparan en el servidor
+// sin índice ni campo nuevo; eso también cubre las clases registradas antes de la HU12.
+// Igual que getClass, antes hay que haber confirmado con getCourse(uid, courseId) que el curso es del estudiante.
+export async function listRegisteredRecordings(
+  uid: string,
+  courseId: string,
+): Promise<RegisteredRecording[]> {
+  const snapshot = await classesCollection(uid, courseId).select("name", "zoomUrl").get();
+
+  const registered: RegisteredRecording[] = [];
+  for (const doc of snapshot.docs) {
+    const { name, zoomUrl } = doc.data();
+    const recordingId = typeof zoomUrl === "string" ? zoomRecordingId(zoomUrl) : null;
+    if (recordingId) {
+      registered.push({ id: doc.id, name: typeof name === "string" ? name : "", recordingId });
+    }
+  }
+  return registered;
+}
 
 // Clases del curso, de la más reciente a la más antigua. Un documento con formato inválido se omite (y se registra).
 export async function listClasses(

@@ -4,7 +4,10 @@ import {
   CLASS_MESSAGES,
   CLASS_NAME_MAX_LENGTH,
   classSchema,
+  findRegisteredRecording,
   ZOOM_RECORDING_PREFIX,
+  zoomRecordingId,
+  type RegisteredRecording,
 } from "./schema.ts";
 
 const VALID_URL = "https://isil-pe.zoom.us/rec/play/AbC123-xyz.456";
@@ -161,4 +164,46 @@ test("el servidor rechaza el envío con nombre válido y enlace de otro dominio"
     result.error.issues.map((issue) => issue.path[0]),
     ["zoomUrl"],
   );
+});
+
+// --- HU12: detección de clase duplicada ---
+
+const REGISTERED: RegisteredRecording[] = [
+  { id: "clase-1", name: "Sesión 1: Introducción", recordingId: "AbC123-xyz.456" },
+  { id: "clase-2", name: "Sesión 2: Modelado", recordingId: "Otro_Codigo-789" },
+];
+
+test("HU12: el código de la grabación es lo que va después de /rec/play/, sin parámetros", () => {
+  assert.equal(zoomRecordingId(VALID_URL), "AbC123-xyz.456");
+  assert.equal(zoomRecordingId(`${VALID_URL}?pwd=SECRETO&startTime=1700000000000`), "AbC123-xyz.456");
+  assert.equal(zoomRecordingId(`  ${VALID_URL}  `), "AbC123-xyz.456");
+});
+
+test("HU12: un enlace que no es de una grabación de Zoom de ISIL no tiene código", () => {
+  assert.equal(zoomRecordingId(""), null);
+  assert.equal(zoomRecordingId("https://zoom.us/rec/play/AbC123-xyz.456"), null);
+  assert.equal(zoomRecordingId("https://isil-pe.zoom.us/rec/share/AbC123-xyz.456"), null);
+});
+
+test("HU12 escenario 1: el mismo enlace, aunque traiga otros parámetros, es la clase ya registrada", () => {
+  assert.equal(findRegisteredRecording(REGISTERED, VALID_URL)?.id, "clase-1");
+  assert.equal(findRegisteredRecording(REGISTERED, `${VALID_URL}?pwd=otro`)?.id, "clase-1");
+});
+
+test("HU12 escenario 2: un enlace nuevo no coincide con ninguna clase", () => {
+  assert.equal(findRegisteredRecording(REGISTERED, "https://isil-pe.zoom.us/rec/play/NuevaGrabacion1"), null);
+  assert.equal(findRegisteredRecording([], VALID_URL), null);
+});
+
+test("HU12: el código distingue mayúsculas, como Zoom", () => {
+  assert.equal(findRegisteredRecording(REGISTERED, "https://isil-pe.zoom.us/rec/play/abc123-xyz.456"), null);
+});
+
+test("HU12: al editar, la propia clase no cuenta como duplicada, pero otra sí", () => {
+  assert.equal(findRegisteredRecording(REGISTERED, VALID_URL, "clase-1"), null);
+  assert.equal(findRegisteredRecording(REGISTERED, VALID_URL, "clase-2")?.id, "clase-1");
+});
+
+test("HU12: el mensaje es el del criterio de aceptación", () => {
+  assert.equal(CLASS_MESSAGES.duplicate, "Esta clase ya fue registrada");
 });
