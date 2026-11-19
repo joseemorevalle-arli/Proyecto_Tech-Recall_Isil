@@ -50,6 +50,12 @@ export const loginSchema = z.object({
 
 export type LoginInput = z.infer<typeof loginSchema>;
 
+// HU15: restablecer la contraseña. Igual que el inicio de sesión, no se valida el dominio:
+// cualquier correo con formato válido recibe la misma respuesta.
+export const passwordResetSchema = z.object({ email: emailField });
+
+export type PasswordResetInput = z.infer<typeof passwordResetSchema>;
+
 // Errores por campo, en el formato que muestra el formulario
 export type FieldErrors<T> = Partial<Record<keyof T, string>>;
 

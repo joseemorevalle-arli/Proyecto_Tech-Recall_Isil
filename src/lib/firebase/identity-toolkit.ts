@@ -74,3 +74,14 @@ export async function sendVerificationEmail(idToken: string, continueUrl?: strin
   });
   return result.ok ? { ok: true } : result;
 }
+
+// HU15: Firebase envía al correo el enlace para crear una nueva contraseña; la contraseña nueva se escribe
+// en la página de Firebase. En los emuladores no se envía nada: el enlace aparece en el registro del emulador de Auth.
+export async function sendPasswordResetEmail(email: string, continueUrl?: string): Promise<SendOobResult> {
+  const result = await call("accounts:sendOobCode", {
+    requestType: "PASSWORD_RESET",
+    email,
+    ...(continueUrl ? { continueUrl } : {}),
+  });
+  return result.ok ? { ok: true } : result;
+}
