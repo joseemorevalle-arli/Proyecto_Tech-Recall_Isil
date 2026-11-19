@@ -240,6 +240,13 @@ Al terminar un cuestionario («Ver mi puntaje»), el intento se guarda en `users
 - Como se verifica la sesión y no solo la cookie, una cookie vencida muestra la página de inicio y no provoca bucles de redirección.
 - El logo de «Crear cuenta» e «Iniciar sesión» vuelve a la página de inicio.
 
+## Restablecer contraseña (HU15)
+
+- En «Iniciar sesión», el enlace «¿Olvidaste tu contraseña?» lleva a `/restablecer-contrasena`. La Server Action valida el formato del correo y pide a Firebase el correo de cambio (`sendPasswordResetEmail` en `src/lib/firebase/identity-toolkit.ts`, el mismo `accounts:sendOobCode` de la HU04).
+- **Siempre se ve el mismo mensaje**, exista o no la cuenta: «Si el correo tiene una cuenta, te enviamos un enlace para crear una nueva contraseña.» La regla está en `passwordResetOutcome` (`src/lib/auth/password-reset.ts`, con pruebas automáticas): `EMAIL_NOT_FOUND` y `USER_DISABLED` se tratan como un envío correcto; solo «demasiados intentos» y los errores reales de envío muestran otro mensaje.
+- La contraseña nueva se crea en la página de Firebase que abre el enlace. Si `APP_URL` está configurada, al terminar se vuelve a `{APP_URL}/iniciar-sesion` (el dominio debe estar autorizado en Firebase, como en la HU04). Firebase invalida las sesiones abiertas al cambiar la contraseña.
+- **En los emuladores** no se envía el correo: el enlace aparece en la terminal de `npm run demo`, y su página no tiene formulario: se agrega `&newPassword=LaNueva123` al final del enlace.
+
 ## Riesgos conocidos
 
 - El mensaje «Este correo ya está registrado» (criterio de HU02) revela que un correo tiene cuenta.

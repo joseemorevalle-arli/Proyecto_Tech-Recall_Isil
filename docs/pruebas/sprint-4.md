@@ -28,3 +28,20 @@ Proyecto Recall ISIL · Grupo 1. Las columnas **Resultado QA** y **Validación P
 | HU01-03 | Estudiante con sesión (escenario 2) | Con la sesión iniciada, abrir `/`. | Va directo a «Mis cursos». | Cumplido. | _(pendiente)_ |
 | HU01-04 | Cookie vencida o alterada | Abrir `/` con una cookie de sesión que no es válida. | Se muestra la página de inicio, sin bucles de redirección. | Cumplido (probado con una cookie falsa: respuesta 200 con la página de inicio). | _(pendiente)_ |
 | HU01-05 | Responsive | Abrir `/` en un móvil (375 px) y en escritorio. | Todo se lee sin desplazamiento horizontal; en móvil los botones ocupan todo el ancho y los pasos se apilan. | Cumplido (ancho de la página = 375 px en móvil). | _(pendiente)_ |
+
+## HU15 · Restablecer contraseña
+
+> En los emuladores no se envían correos: el enlace aparece en la terminal de `npm run demo` (registro del emulador de Auth). Además, la página del emulador no tiene un formulario: para crear la contraseña nueva se agrega `&newPassword=LaNueva123` al final del enlace. Con el Firebase real, el enlace llega al correo y abre la página de Firebase con su formulario.
+
+| ID | Escenario | Pasos | Resultado esperado | Resultado del desarrollador | Resultado QA |
+|---|---|---|---|---|---|
+| HU15-01 | Acceso | En «Iniciar sesión», pulsar «¿Olvidaste tu contraseña?». | Se abre «Restablecer contraseña» (`/restablecer-contrasena`). | Cumplido. | _(pendiente)_ |
+| HU15-02 | Solicitud de cambio (escenario 1) | Escribir el correo de una cuenta existente y pulsar «Enviar enlace». | Se ve «Si el correo tiene una cuenta, te enviamos un enlace para crear una nueva contraseña.» y Firebase envía el enlace. | Cumplido: en el emulador se generó un enlace PASSWORD_RESET para esa cuenta. | _(pendiente)_ |
+| HU15-03 | Correo no registrado (escenario 2) | Escribir un correo sin cuenta y pulsar «Enviar enlace». | El mismo mensaje de HU15-02 y no se envía ningún enlace. | Cumplido: mismo mensaje; el emulador no generó enlace para ese correo. | _(pendiente)_ |
+| HU15-04 | Formato inválido | Escribir un texto que no es un correo. | «Ingresa un correo válido», sin consultar a Firebase. | Cumplido. | _(pendiente)_ |
+| HU15-05 | Crear la nueva contraseña | Abrir el enlace recibido y crear una contraseña nueva; luego iniciar sesión. | Entra con la contraseña nueva; la anterior da «Correo o contraseña incorrectos». Tras crearla, se vuelve a «Iniciar sesión» (si `APP_URL` está configurada). | Cumplido en el emulador (con `&newPassword=`): volvió a `/iniciar-sesion`, la nueva funciona y la anterior se rechaza. | _(pendiente)_ |
+| HU15-06 | Sesiones abiertas | Con una sesión iniciada en otro navegador, restablecer la contraseña y recargar «Mis cursos» en ese navegador. | Pide iniciar sesión de nuevo: Firebase invalida las sesiones anteriores al cambio. | Cumplido en el emulador. | _(pendiente)_ |
+| HU15-07 | Responsive | Abrir «Iniciar sesión» y «Restablecer contraseña» en un móvil (375 px). | El enlace «¿Olvidaste tu contraseña?» se lee junto a la etiqueta; sin desplazamiento horizontal. | Cumplido. | _(pendiente)_ |
+| HU15-08 | Pruebas automáticas | `npm test` | Pasan las pruebas de `src/lib/auth/password-reset.test.ts` (mismo mensaje con y sin cuenta, demasiados intentos, error de envío). | 167 de 167 pruebas pasan. | _(pendiente)_ |
+
+**Pendiente (con el Firebase real):** el formulario de la página de Firebase acepta contraseñas de 6 caracteres o más, no las 8 que exige el registro (HU02). Se puede subir el mínimo en Firebase (política de contraseñas) o hacer una página propia en un próximo sprint.
