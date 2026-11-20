@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isAdmin } from "@/lib/auth/admin";
 import { requireSession } from "@/lib/auth/session";
 import { isEmailVerified } from "@/lib/auth/verification";
 import { EmailVerificationBanner } from "./email-verification-banner";
@@ -13,7 +14,13 @@ export default async function PrivateLayout({
   const { uid, email } = await requireSession();
 
   // HU04: si no se puede consultar, no se muestra el aviso; las acciones de generación igual lo comprueban
-  const verified = await isEmailVerified(uid).catch(() => true);
+  // HU21: el acceso al panel solo se muestra a administradores. Es comodidad, no seguridad:
+  // el panel vuelve a comprobar el rol en el servidor. Si no se puede consultar, no se muestra.
+  // Las dos consultas van en paralelo para no sumar espera a cada página privada.
+  const [verified, admin] = await Promise.all([
+    isEmailVerified(uid).catch(() => true),
+    isAdmin(uid).catch(() => false),
+  ]);
 
   return (
     <div className="min-h-svh">
@@ -34,6 +41,12 @@ export default async function PrivateLayout({
             <Link href="/historial" className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
               Mi historial
             </Link>
+            {/* HU21 */}
+            {admin && (
+              <Link href="/administracion" className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+                Administración
+              </Link>
+            )}
           </nav>
         </div>
       </header>
