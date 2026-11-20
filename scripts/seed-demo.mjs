@@ -46,7 +46,7 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 
 console.log("Cuentas de demostración:");
-for (const email of accounts) {
+for (const [index, email] of accounts.entries()) {
   if (!domains.includes(email.split("@").pop())) {
     console.warn(`  - ${email}: omitida, su dominio no está en ALLOWED_EMAIL_DOMAINS`);
     continue;
@@ -68,7 +68,15 @@ for (const email of accounts) {
   if (!(await userDoc.get()).exists) {
     await userDoc.create({ email, createdAt: FieldValue.serverTimestamp() });
   }
-  console.log(`  ✓ ${email}`);
+  // HU21: la primera cuenta de la lista queda como administradora para poder probar el panel.
+  // Las demás siguen siendo estudiantes. Solo ocurre en emuladores (arriba se rechaza otro entorno).
+  if (index === 0) {
+    const adminDoc = db.doc(`admins/${user.uid}`);
+    if (!(await adminDoc.get()).exists) {
+      await adminDoc.create({ email, createdAt: FieldValue.serverTimestamp(), grantedBy: "seed-demo" });
+    }
+  }
+  console.log(`  ✓ ${email}${index === 0 ? " (administrador)" : ""}`);
 }
 
 await deleteApp(app);

@@ -8,5 +8,11 @@ service cloud.firestore {
     match /users/{uid}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
+
+    // HU21: el rol de administrador vive aquí y NO en users/{uid} (el dueño podría dárselo a sí mismo).
+    // Ningún cliente lee ni escribe: solo el servidor (Admin SDK) consulta y cambia estos documentos.
+    match /admins/{uid} {
+      allow read, write: if false;
+    }
   }
 }
