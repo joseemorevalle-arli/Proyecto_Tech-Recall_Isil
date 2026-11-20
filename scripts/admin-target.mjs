@@ -3,7 +3,8 @@
 // con solo una de las dos se detiene: Auth y Firestore quedarían en entornos distintos
 // (el uid saldría del emulador y el documento se escribiría en el proyecto real).
 
-// Mismos IDs válidos que src/lib/auth/admin-role.ts: un uid fuera de este formato nunca daría acceso
+// Mismos IDs válidos que src/lib/auth/admin-role.ts (un script de Node no puede importar ese archivo):
+// un uid fuera de este formato nunca daría acceso. Una prueba (admin-role.test.ts) comprueba que sean iguales.
 export const UID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
 
 export function resolveTarget(env) {

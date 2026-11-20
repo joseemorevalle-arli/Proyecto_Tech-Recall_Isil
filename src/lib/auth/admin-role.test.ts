@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { inspect } from "node:util";
-import { ADMIN_COLLECTION, hasAdminRole } from "./admin-role.ts";
+import { ADMIN_COLLECTION, UID_PATTERN, decideAdminAccess, hasAdminRole } from "./admin-role.ts";
+import { UID_PATTERN as SCRIPT_UID_PATTERN } from "../../../scripts/admin-target.mjs";
 
 // Lector falso de admins/{uid}: registra qué uids se consultaron. No usa Firestore.
 function fakeReader(admins: Set<string>) {
@@ -64,4 +65,40 @@ test("HU21: un uid vacío o con caracteres de ruta se rechaza sin consultar Fire
 test("HU21: la colección del rol está separada de users/", () => {
   // Las reglas dejan al dueño escribir en users/{uid}; el rol no puede vivir ahí
   assert.equal(ADMIN_COLLECTION, "admins");
+});
+
+// Decisión de acceso al panel: lo que hace requireAdmin() sin depender de redirect() ni notFound()
+test("HU21 E3: sin sesión la decisión es 'login' y no se consulta el rol", async () => {
+  const { reader, calls } = fakeReader(new Set(["uid-admin"]));
+  assert.equal(await decideAdminAccess(null, reader), "login");
+  assert.deepEqual(calls, []);
+});
+
+test("HU21 E1: con sesión y rol la decisión es 'ok'", async () => {
+  const { reader } = fakeReader(new Set(["uid-admin"]));
+  assert.equal(await decideAdminAccess({ uid: "uid-admin" }, reader), "ok");
+});
+
+test("HU21 E2: con sesión y sin rol la decisión es 'not-found' (igual que una ruta inexistente)", async () => {
+  const { reader } = fakeReader(new Set(["uid-admin"]));
+  assert.equal(await decideAdminAccess({ uid: "uid-estudiante" }, reader), "not-found");
+});
+
+test("HU21: si el rol no se puede leer, la decisión es 'not-found' (falla cerrado)", async () => {
+  const original = console.error;
+  console.error = () => {};
+  try {
+    const reader = async () => {
+      throw new Error("Firestore caído");
+    };
+    assert.equal(await decideAdminAccess({ uid: "uid-admin" }, reader), "not-found");
+  } finally {
+    console.error = original;
+  }
+});
+
+test("HU21: el patrón de uid de la app y el de make-admin son el mismo", () => {
+  // Si divergieran, make-admin podría crear un documento que el panel rechaza (o al revés)
+  assert.equal(UID_PATTERN.source, SCRIPT_UID_PATTERN.source);
+  assert.equal(UID_PATTERN.flags, SCRIPT_UID_PATTERN.flags);
 });
