@@ -90,6 +90,8 @@ Anota aquí, en una línea cada una, las decisiones que José confirme (por ejem
 
 - (04/11/2026) Sprint 3: el detalle de la clase (`/cursos/{courseId}/clases/{classId}`) reúne grabación (HU13), transcripción (HU09/HU17), resumen (HU10) y cuestionario (HU11). El resumen va en el documento de la clase (`summary`, con la frase de respaldo de cada tema); los intentos de la HU14 en `users/{uid}/quizAttempts`, con el puntaje calculado en el servidor. La HU04 usa el envío de correos de Firebase Auth (`sendOobCode`); el reenvío cambia un `createCustomToken` por un idToken; las generaciones consultan `isEmailVerified(uid)` (no la cookie). Pendiente de confirmar por José.
 
+- (19/11/2026) Perfil administrativo (HU21 a HU26 en Notion, Sprint 3; fuera del backlog original). El rol vive en `admins/{uid}`, no en `users/{uid}`, porque las reglas dejan al dueño escribir en su propio `users/{uid}` y se lo podría dar él mismo; `admins/` está cerrada a todo cliente en `firestore.rules`. `requireAdmin()` lee ese documento en cada petición (el rol no va en la cookie, así quitarlo corta el acceso al instante), falla cerrado y responde la misma página «no encontrada» que una ruta inexistente. Ruta visible `/administracion`; primer administrador con `npm run make-admin -- correo`. Se mantiene `middleware.ts` (Next 15.5); pasa a `proxy.ts` cuando el equipo suba a Next 16. Pendiente de confirmar por José.
+
 ## Reglas académicas (importantes)
 
 - Los artefactos del curso tienen que ser **reales**. Nunca inventes resultados de pruebas, dailies, fechas, métricas, capturas ni datos de usuarios. Si falta un dato, pregúntalo o déjalo marcado como pendiente.

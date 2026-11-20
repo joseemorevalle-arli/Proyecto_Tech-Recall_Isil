@@ -68,7 +68,8 @@ Están descritas en `.env.example`, con el origen de cada una.
 | `npm test` | Pruebas automáticas (`node --test` sobre `src/**/*.test.ts`) |
 | `npm run emulators` | Emuladores de Firebase Auth (9099) y Firestore (8080) |
 | `npm run demo` | Emuladores + cuentas de demostración + servidor de desarrollo, en un solo comando |
-| `npm run seed:demo` | Crea las cuentas de demostración (los emuladores deben estar encendidos) |
+| `npm run seed:demo` | Crea las cuentas de demostración (los emuladores deben estar encendidos). La primera de `DEMO_ACCOUNTS` queda como administradora |
+| `npm run make-admin -- <correo>` | Da el rol de administrador a una cuenta que ya existe (HU21) |
 | `npm run seed:cursos -- <correo>` | Crea cursos de prueba en los emuladores para esa cuenta |
 
 ## Cómo funciona la sesión
@@ -225,6 +226,15 @@ Al terminar un cuestionario («Ver mi puntaje»), el intento se guarda en `users
 - Generar un curso (HU06), un resumen (HU10) o un cuestionario (HU11) comprueba `isEmailVerified(uid)` en el servidor **antes** de llamar a la IA. Se consulta Firebase Auth y no la cookie, porque la cookie no se entera de que el estudiante abrió el enlace después de iniciar sesión.
 - En los emuladores no se envía ningún correo: el enlace se ve en el registro del emulador de Auth y en `http://127.0.0.1:9099/emulator/v1/projects/demo-recall-isil/oobCodes`. Las cuentas de demostración (`npm run seed:demo`) se crean ya verificadas.
 - Las cuentas creadas antes de la HU04 no están verificadas: verán el aviso y tendrán que pulsar «Reenviar enlace».
+
+## Panel administrativo (HU21)
+
+- El panel está en `/administracion`. Solo entran las cuentas con el rol de administrador. Sin sesión va a iniciar sesión; con sesión pero sin el rol responde la misma página «no encontrada» que una dirección inexistente (`src/app/not-found.tsx`), para no revelar que el panel existe.
+- **Dónde vive el rol:** en la colección `admins/{uid}`, no en `users/{uid}`. Las reglas de Firestore dejan a cada estudiante escribir en su propio `users/{uid}`; un rol guardado ahí se lo podría dar él mismo. `admins/` queda cerrada a todo cliente (`firestore.rules`) y solo la toca el servidor.
+- **Cómo se comprueba:** `requireAdmin()` (`src/lib/auth/admin.ts`) lee `admins/{uid}` en cada petición; el rol no va en la cookie. Si un administrador le quita el rol a alguien, esa persona pierde el acceso en su siguiente petición, sin esperar a que venza la sesión. Si no se puede leer el rol, se niega el acceso.
+- **Primer administrador:** `npm run make-admin -- correo@mail.isil.pe` (la cuenta debe estar registrada). Con los emuladores usa las variables `FIREBASE_AUTH_EMULATOR_HOST` y `FIRESTORE_EMULATOR_HOST`; con el proyecto real, las variables `FIREBASE_*` de `.env.local`. En la demo local, `npm run demo` deja administradora a la primera cuenta de `DEMO_ACCOUNTS`.
+- **Para agregar una opción al panel:** crea la página dentro de `src/app/administracion/`, llama a `requireAdmin()` al inicio de la página y de cada Server Action (el layout no se vuelve a ejecutar al navegar) y suma el enlace al menú de `src/app/administracion/layout.tsx`.
+- El enlace «Administración» del encabezado solo se muestra a administradores. Es una comodidad: la protección real es `requireAdmin()`.
 
 ## Riesgos conocidos
 
