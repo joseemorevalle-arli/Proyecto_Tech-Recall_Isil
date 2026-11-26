@@ -40,7 +40,11 @@ export const STRUCTURE_MESSAGES = {
   descriptionRequired: "Describe qué debe contener la sección.",
   descriptionTooLong: `La descripción puede tener hasta ${MAX_SECTION_DESCRIPTION} caracteres.`,
   maxItems: `Escribe un número entero entre 1 y ${MAX_SECTION_ITEMS}.`,
-  extraTooLong: `Las instrucciones pueden tener hasta ${MAX_EXTRA_INSTRUCTIONS} caracteres.`,
+  // Dice el máximo y cuánto sobra: así se sabe cuánto recortar
+  extraTooLong: (length: number) => {
+    const extra = length - MAX_EXTRA_INSTRUCTIONS;
+    return `Las instrucciones pueden tener hasta ${MAX_EXTRA_INSTRUCTIONS} caracteres. ${extra === 1 ? "Te sobra 1." : `Te sobran ${extra}.`}`;
+  },
   sectionCount: `El resumen necesita entre 1 y ${MAX_SECTIONS} secciones.`,
   invalid: "No pudimos leer la estructura. Recarga la página e inténtalo de nuevo.",
 } as const;
@@ -104,7 +108,9 @@ export function parseStructure(raw: unknown): ParseStructureResult {
 
   // Las instrucciones conservan sus saltos de línea
   const extraInstructions = typeof rawExtra === "string" ? rawExtra.trim() : "";
-  if (extraInstructions.length > MAX_EXTRA_INSTRUCTIONS) fieldErrors.extraInstructions = STRUCTURE_MESSAGES.extraTooLong;
+  if (extraInstructions.length > MAX_EXTRA_INSTRUCTIONS) {
+    fieldErrors.extraInstructions = STRUCTURE_MESSAGES.extraTooLong(extraInstructions.length);
+  }
 
   if (Object.keys(fieldErrors).length > 0) return { ok: false, fieldErrors };
   return { ok: true, structure: { sections, extraInstructions } };

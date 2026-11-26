@@ -55,6 +55,20 @@ test("parseStructure: señala el campo exacto que está mal", () => {
   ]);
 });
 
+test("parseStructure: unas instrucciones demasiado largas dicen el máximo y cuántos caracteres sobran (HU24, escenario 4)", () => {
+  const result = parseStructure({ sections: [section()], extraInstructions: "x".repeat(MAX_EXTRA_INSTRUCTIONS + 37) });
+  assert.equal(result.ok, false);
+  if (result.ok) return;
+  assert.match(result.fieldErrors.extraInstructions, new RegExp(`hasta ${MAX_EXTRA_INSTRUCTIONS} caracteres`));
+  assert.match(result.fieldErrors.extraInstructions, /Te sobran 37\./);
+
+  const one = parseStructure({ sections: [section()], extraInstructions: "x".repeat(MAX_EXTRA_INSTRUCTIONS + 1) });
+  if (!one.ok) assert.match(one.fieldErrors.extraInstructions, /Te sobra 1\./);
+
+  // Justo en el máximo sí se guarda
+  assert.equal(parseStructure({ sections: [section()], extraInstructions: "x".repeat(MAX_EXTRA_INSTRUCTIONS) }).ok, true);
+});
+
 test("parseStructure: dos secciones no pueden llamarse igual (sin distinguir mayúsculas ni tildes)", () => {
   const result = parseStructure({
     sections: [section({ name: "Evaluación" }), section({ id: "b", name: "EVALUACION" })],

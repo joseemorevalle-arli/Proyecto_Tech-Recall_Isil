@@ -84,6 +84,11 @@ export function StructureForm({
 
   const busy = saving || resetting;
 
+  // El campo no corta el texto al llegar al máximo: deja pegarlo completo y dice cuánto sobra.
+  // Se cuenta sin los espacios de los bordes, igual que al guardar.
+  const extraLength = extraInstructions.trim().length;
+  const extraOver = Math.max(0, extraLength - MAX_EXTRA_INSTRUCTIONS);
+
   // Tras un error, el foco va al primer campo con problema: quien usa teclado o lector de pantalla no lo pierde.
   // Se espera a que termine el guardado: mientras dura, los campos están deshabilitados y no reciben el foco.
   useEffect(() => {
@@ -266,14 +271,13 @@ export function StructureForm({
             id="extraInstructions"
             rows={5}
             value={extraInstructions}
-            maxLength={MAX_EXTRA_INSTRUCTIONS}
             disabled={busy}
             onChange={(event) => {
               setExtraInstructions(event.target.value);
               setErrors({});
               setNotice(null);
             }}
-            aria-invalid={Boolean(errors.extraInstructions)}
+            aria-invalid={Boolean(errors.extraInstructions) || extraOver > 0}
             aria-describedby={
               errors.extraInstructions ? "extraInstructions-error extraInstructions-help" : "extraInstructions-help"
             }
@@ -286,8 +290,11 @@ export function StructureForm({
           )}
           <p id="extraInstructions-help" className="text-sm text-muted-foreground">
             Opcional. Por ejemplo, el tono o el nivel de detalle. El resumen siempre incluye solo lo que se dictó en
-            la clase: estas instrucciones no pueden cambiar eso. {extraInstructions.length} de{" "}
-            {MAX_EXTRA_INSTRUCTIONS} caracteres.
+            la clase: estas instrucciones no pueden cambiar eso.{" "}
+            <span className={extraOver > 0 ? "font-medium text-destructive" : undefined}>
+              {extraLength} de {MAX_EXTRA_INSTRUCTIONS} caracteres
+              {extraOver > 0 ? ` (${extraOver === 1 ? "te sobra 1" : `te sobran ${extraOver}`})` : ""}.
+            </span>
           </p>
         </div>
 
