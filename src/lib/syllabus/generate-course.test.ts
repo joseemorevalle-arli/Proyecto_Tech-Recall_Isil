@@ -80,3 +80,24 @@ test("no falla si borrar el PDF de Gemini da error", async () => {
   };
   assert.equal((await generateCourse(client, PDF)).ok, true);
 });
+
+test("al fallar, el registro trae solo el nombre del error y el código HTTP, nunca el mensaje", async () => {
+  const original = console.error;
+  const logged: string[] = [];
+  console.error = (...args: unknown[]) => logged.push(args.map(String).join(" "));
+  try {
+    // El mensaje de un error de la API puede traer datos de la petición
+    const withStatus = Object.assign(new Error("SECRETO de la petición"), { name: "ApiError", status: 503 });
+    assert.deepEqual(await generateCourse(fakeClient({ generateError: withStatus }).client, PDF), { ok: false });
+    // Un estado que no es un número no se imprime: podría ser cualquier texto
+    const oddStatus = Object.assign(new TypeError("fetch failed SECRETO"), { status: "SECRETO" });
+    assert.deepEqual(await generateCourse(fakeClient({ generateError: oddStatus }).client, PDF), { ok: false });
+  } finally {
+    console.error = original;
+  }
+  assert.equal(logged.length, 2);
+  assert.match(logged[0], /ApiError HTTP 503$/);
+  assert.match(logged[1], /TypeError/);
+  assert.equal(logged[1].includes("HTTP"), false);
+  assert.equal(logged.join("\n").includes("SECRETO"), false);
+});
