@@ -242,9 +242,9 @@ Al terminar un cuestionario («Ver mi puntaje»), el intento se guarda en `users
 - Un administrador carga, cambia o quita la clave de Gemini en `/administracion/clave-gemini`. Vale para toda la aplicación: la usan las generaciones de curso (HU06), resumen (HU10) y cuestionario (HU11) desde la siguiente petición, sin reiniciar el servidor.
 - **Qué clave se usa:** la guardada desde el panel; si no hay ninguna, o no se puede leer, la de la variable `GEMINI_API_KEY` (como antes). `getGeminiApiKey()` (`src/lib/config/gemini-key-store.ts`) es el único lugar que lo decide: una prueba falla si otro archivo lee `GEMINI_API_KEY` directamente.
 - **Cómo se guarda:** cifrada (AES-256-GCM) en el documento `config/gemini` de Firestore. La colección `config/` está cerrada a todo cliente (`firestore.rules`). La clave de cifrado no está en la base de datos: es la variable de entorno `CONFIG_ENCRYPTION_KEY`. Quien solo tenga acceso a la base de datos no puede leer la clave de Gemini.
-- **Qué se muestra:** solo los últimos 4 caracteres. La clave completa nunca vuelve al navegador ni se escribe en los registros.
+- **Qué se muestra:** solo los últimos 4 caracteres (de una clave de menos de 12 caracteres, ninguno). La clave completa nunca vuelve al navegador ni se escribe en los registros.
 - **Para activarlo:** genera la clave de cifrado con `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` y ponla en `CONFIG_ENCRYPTION_KEY` (en `.env.local` y, cuando se despliegue, en las variables del servidor). Sin esa variable el panel avisa y no deja guardar; las generaciones siguen con `GEMINI_API_KEY`.
-- **Si cambia `CONFIG_ENCRYPTION_KEY`:** la clave guardada deja de poder leerse. El panel lo avisa y se usa `GEMINI_API_KEY` hasta que un administrador vuelva a guardar la clave.
+- **Si cambia `CONFIG_ENCRYPTION_KEY`:** la clave guardada deja de poder leerse. El panel lo avisa, queda un error en los registros del servidor en cada generación y se usa `GEMINI_API_KEY` hasta que un administrador vuelva a guardar la clave.
 - Es una excepción a la regla «los secretos van solo en variables de entorno» y aplica solo a esta clave.
 
 ## Riesgos conocidos
