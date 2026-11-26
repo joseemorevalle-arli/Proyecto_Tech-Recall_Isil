@@ -112,7 +112,7 @@ export default async function ClaveGeminiPage() {
           </Alert>
         )}
 
-        <GeminiKeyForm canSave={status.encryptionReady} />
+        <GeminiKeyForm canSave={status.encryptionReady} hasStoredKey={status.hasStored} />
       </div>
 
       {status.hasStored && (
