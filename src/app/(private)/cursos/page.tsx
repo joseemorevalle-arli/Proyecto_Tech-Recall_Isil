@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BookOpen, CircleCheck, FileUp } from "lucide-react";
+import { BookOpen, CircleCheck, FileUp, Plus } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -14,7 +14,7 @@ import { requireSession } from "@/lib/auth/session";
 import { listCourses } from "@/lib/courses/queries";
 import { countSessions, type Course } from "@/lib/courses/schema";
 import { LogoutButton } from "../logout-button";
-import { UPLOAD_SYLLABUS_PATH, plural } from "./utils";
+import { CREATE_COURSE_PATH, UPLOAD_SYLLABUS_PATH, plural } from "./utils";
 
 export const metadata: Metadata = { title: "Mis cursos · Recall ISIL" };
 
@@ -38,13 +38,22 @@ export default async function CursosPage({
         </div>
         <div className="flex flex-wrap gap-2">
           {courses.length > 0 && (
-            <Link
-              href={UPLOAD_SYLLABUS_PATH}
-              className={buttonVariants({ size: "lg" })}
-            >
-              <FileUp aria-hidden />
-              Subir sílabo
-            </Link>
+            <>
+              <Link
+                href={UPLOAD_SYLLABUS_PATH}
+                className={buttonVariants({ size: "lg" })}
+              >
+                <FileUp aria-hidden />
+                Subir sílabo
+              </Link>
+              <Link
+                href={CREATE_COURSE_PATH}
+                className={buttonVariants({ variant: "outline", size: "lg" })}
+              >
+                <Plus aria-hidden />
+                Crear curso
+              </Link>
+            </>
           )}
           <LogoutButton />
         </div>
@@ -95,7 +104,7 @@ function CourseCard({ course }: { course: Course }) {
   );
 }
 
-// Escenario 2 de la HU07: sin cursos, se invita a empezar subiendo el sílabo
+// Escenario 2 de la HU07 y escenario 3 de la HU28: sin cursos, se ofrecen dos caminos para empezar
 function EmptyCourses() {
   return (
     <Card className="border border-dashed border-border ring-0">
@@ -106,17 +115,26 @@ function EmptyCourses() {
         <div className="flex flex-col gap-1">
           <h2 className="font-heading text-lg">Aún no tienes cursos</h2>
           <p className="max-w-sm text-sm text-muted-foreground">
-            Empieza subiendo el sílabo oficial de tu curso en PDF y armaremos
-            sus unidades y sesiones para que organices tu repaso.
+            Sube el sílabo oficial de tu curso y armaremos sus unidades y sesiones, o crea el curso
+            a mano.
           </p>
         </div>
-        <Link
-          href={UPLOAD_SYLLABUS_PATH}
-          className={buttonVariants({ size: "lg" })}
-        >
-          <FileUp aria-hidden />
-          Subir sílabo
-        </Link>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Link
+            href={UPLOAD_SYLLABUS_PATH}
+            className={buttonVariants({ size: "lg" })}
+          >
+            <FileUp aria-hidden />
+            Subir sílabo
+          </Link>
+          <Link
+            href={CREATE_COURSE_PATH}
+            className={buttonVariants({ variant: "outline", size: "lg" })}
+          >
+            <Plus aria-hidden />
+            Crear curso
+          </Link>
+        </div>
       </CardContent>
     </Card>
   );

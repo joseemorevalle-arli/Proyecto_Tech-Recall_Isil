@@ -19,7 +19,7 @@ Se necesitan dos cuentas: **A** (con cursos) y **B** (sin cursos).
 |---|---|---|---|---|---|
 | HU07-01 | Con cursos | 1. Iniciar sesión con la cuenta A. | Se abre «Mis cursos» con una tarjeta por cada curso de A (nombre, número de unidades y de sesiones), ordenadas por nombre. No aparecen cursos de otras cuentas. | | |
 | HU07-02 | Abrir un curso | 1. Con la cuenta A en «Mis cursos», pulsar la tarjeta de un curso. | Se abre el curso con su nombre y sus unidades; cada unidad muestra sus sesiones. El botón «Mis cursos» regresa a la lista. | | |
-| HU07-03 | Sin cursos | 1. Iniciar sesión con la cuenta B. | Se muestra «Aún no tienes cursos», un texto que invita a empezar y el botón «Subir sílabo». | | |
+| HU07-03 | Sin cursos | 1. Iniciar sesión con la cuenta B. | Se muestra «Aún no tienes cursos», un texto que invita a empezar y los botones «Subir sílabo» y «Crear curso» (desde la HU28; antes solo aparecía «Subir sílabo»). | | |
 | HU07-04 | Curso de otro estudiante | 1. Con la cuenta A, copiar la dirección de uno de sus cursos (`/cursos/<id>`). 2. Cerrar sesión e iniciar con la cuenta B. 3. Pegar la dirección copiada. | Se muestra «No tienes acceso a este curso» y no se ve ningún dato del curso de A. | | |
 | HU07-05 | Enlace inexistente (complementaria) | Con cualquier cuenta, abrir `/cursos/no-existe`. | Se muestra «No tienes acceso a este curso». | | |
 | HU07-06 | Sin sesión (complementaria) | En una ventana de incógnito, abrir el enlace directo de un curso. | Se redirige a «Iniciar sesión». | | |

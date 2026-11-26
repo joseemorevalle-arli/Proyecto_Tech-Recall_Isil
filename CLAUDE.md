@@ -5,7 +5,7 @@ Lee este archivo completo antes de trabajar. Si algo de aquí choca con lo que J
 ## Qué es el proyecto
 
 - **Recall ISIL** ("Asistente de IA para el Rendimiento Efectivo en el Aprendizaje de ISIL") es una aplicación web para estudiantes de ISIL, sobre todo los que trabajan y estudian.
-- Flujo del MVP: el estudiante sube el sílabo oficial en PDF → el sistema genera el curso con sus unidades y sesiones → registra cada clase con el enlace de su grabación de Zoom (`https://isil-pe.zoom.us/rec/play/...`) → el sistema obtiene la transcripción (VTT) → Gemini genera un resumen por temas y un cuestionario de 10 preguntas (3 alternativas, 1 correcta).
+- Flujo del MVP: el estudiante sube el sílabo oficial en PDF → el sistema genera el curso con sus unidades y sesiones (también puede crear el curso a mano con solo su nombre, HU28, y agregarle las unidades después con «Editar curso») → registra cada clase con el enlace de su grabación de Zoom (`https://isil-pe.zoom.us/rec/play/...`) → el sistema obtiene la transcripción (VTT) → Gemini genera un resumen por temas y un cuestionario de 10 preguntas (3 alternativas, 1 correcta).
 - Es el proyecto del curso Proyecto Tecnológico de ISIL (NRC 3709.202620, periodo 2026-2). Docente: Marco Aurelio Espinoza Rivera.
 
 ## Equipo (Grupo 1) y roles Scrum

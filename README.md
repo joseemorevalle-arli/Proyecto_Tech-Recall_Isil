@@ -2,7 +2,7 @@
 
 Asistente de IA para el Rendimiento Efectivo en el Aprendizaje de ISIL. Proyecto tecnológico académico colaborativo (curso Proyecto Tecnológico, ISIL, 2026-2) desarrollado con Scrum.
 
-El estudiante sube el sílabo oficial en PDF, el sistema genera su curso con unidades y sesiones, registra cada clase con el enlace de su grabación de Zoom y, a partir de la transcripción, obtiene un resumen por temas y un cuestionario.
+El estudiante sube el sílabo oficial en PDF y el sistema genera su curso con unidades y sesiones (también puede crear el curso a mano, solo con su nombre: HU28), registra cada clase con el enlace de su grabación de Zoom y, a partir de la transcripción, obtiene un resumen por temas y un cuestionario.
 
 ## Stack
 
@@ -95,7 +95,7 @@ const courses = await adminDb().collection(`users/${uid}/courses`).get();
 
 ## Cursos (HU07)
 
-Cada curso es un documento en `users/{uid}/courses/{courseId}` con sus unidades y sesiones dentro (la forma está en `src/lib/courses/schema.ts`). La HU06 lo escribe y la HU07 lo lee:
+Cada curso es un documento en `users/{uid}/courses/{courseId}` con sus unidades y sesiones dentro (la forma está en `src/lib/courses/schema.ts`). Lo escriben la HU06 (desde el sílabo) y la HU28 (a mano, sin unidades), y lo lee la HU07:
 
 ```ts
 {
@@ -107,8 +107,16 @@ Cada curso es un documento en `users/{uid}/courses/{courseId}` con sus unidades 
 ```
 
 - `/cursos` lista los cursos del estudiante (`listCourses(uid)`) y `/cursos/{courseId}` muestra uno (`getCourse(uid, courseId)`). Ambas funciones están en `src/lib/courses/queries.ts` y solo buscan dentro de `users/{uid}`; por eso el curso de otro estudiante muestra «No tienes acceso a este curso».
-- El botón «Subir sílabo» lleva a la ruta de la HU05, definida en `UPLOAD_SYLLABUS_PATH` (`src/app/(private)/cursos/utils.ts`).
-- Para probar en local sin la HU06: con los emuladores corriendo y la cuenta ya creada, `npm run seed:cursos -- correo@mail.isil.pe` crea dos cursos de prueba. El script siempre apunta a los emuladores.
+- El botón «Subir sílabo» lleva a la ruta de la HU05, definida en `UPLOAD_SYLLABUS_PATH` (`src/app/(private)/cursos/utils.ts`). El botón «Crear curso» lleva a `CREATE_COURSE_PATH` (`/cursos/nuevo`), la HU28.
+- Para probar en local sin la HU06 hay dos caminos: crear el curso a mano desde «Crear curso» (HU28, ver abajo) o ejecutar `npm run seed:cursos -- correo@mail.isil.pe` con los emuladores corriendo y la cuenta ya creada, que crea dos cursos de prueba. El script siempre apunta a los emuladores.
+
+### Crear un curso sin sílabo (HU28)
+
+- En «Mis cursos», el botón «Crear curso» abre `/cursos/nuevo`: pide **solo el nombre** (obligatorio, hasta 120 caracteres como en la edición) y guarda el curso sin unidades; se las agrega después con «Editar curso». Sin cursos, el estado vacío ofrece los dos caminos: «Subir sílabo» y «Crear curso».
+- Arriba del formulario hay un aviso, que no bloquea, con la recomendación de subir el sílabo oficial y el enlace «Subir sílabo»: con el sílabo, Recall arma las unidades y sesiones solo.
+- La Server Action (`src/app/(private)/cursos/nuevo/actions.ts`) llama a `requireSession()` y guarda en `users/{uid}/courses` un documento `{ name, units: [], createdAt }`; después abre el curso recién creado (`/cursos/{courseId}`). **No exige el correo verificado**: esa revisión es para las generaciones con IA (HU06, HU10 y HU11) y esta pantalla no usa la IA.
+- La validación está en `src/lib/courses/create.ts` (`normalizeNewCourse`), con sus pruebas (`create.test.ts`). Sin nombre, el formulario muestra «Ingresa el nombre del curso.» y no se guarda nada.
+- La ruta `/cursos/nuevo` ya está cubierta por el `matcher` de `src/middleware.ts` (`/cursos/:path*`), así que sin sesión redirige a «Iniciar sesión». Como es un segmento fijo, Next la resuelve antes que `/cursos/{courseId}`.
 
 ### Editar y eliminar un curso
 
