@@ -69,6 +69,18 @@ test("parseStructure: unas instrucciones demasiado largas dicen el máximo y cu�
   assert.equal(parseStructure({ sections: [section()], extraInstructions: "x".repeat(MAX_EXTRA_INSTRUCTIONS) }).ok, true);
 });
 
+test("parseStructure: unas instrucciones que no son texto no se guardan como vacías", () => {
+  for (const extraInstructions of [123, { a: 1 }, ["x"], true]) {
+    const result = parseStructure({ sections: [section()], extraInstructions });
+    assert.equal(result.ok, false, String(extraInstructions));
+    if (!result.ok) assert.ok(result.formError);
+  }
+  // Sin el campo (documento guardado sin instrucciones) sí es válido: no hay instrucciones
+  const missing = parseStructure({ sections: [section()] });
+  assert.equal(missing.ok, true);
+  if (missing.ok) assert.equal(missing.structure.extraInstructions, "");
+});
+
 test("parseStructure: dos secciones no pueden llamarse igual (sin distinguir mayúsculas ni tildes)", () => {
   const result = parseStructure({
     sections: [section({ name: "Evaluación" }), section({ id: "b", name: "EVALUACION" })],

@@ -30,15 +30,16 @@ export async function getSummaryStructure(): Promise<SummaryStructure> {
   return (await readStored()).structure;
 }
 
-export type SummaryStructureStatus = Stored;
+// `readFailed`: no se pudo consultar la base de datos, así que no se sabe qué estructura rige
+export type SummaryStructureStatus = Stored & { readFailed: boolean };
 
 // Estado para la pantalla del panel. Quien la llama ya comprobó el rol con requireAdmin().
 export async function getSummaryStructureStatus(): Promise<SummaryStructureStatus> {
   try {
-    return await readStored();
+    return { ...(await readStored()), readFailed: false };
   } catch (error) {
     console.error("No se pudo consultar la estructura del resumen:", error instanceof Error ? error.name : "desconocido");
-    return { structure: DEFAULT_STRUCTURE, isCustom: false, unreadable: true, updatedAt: null };
+    return { structure: DEFAULT_STRUCTURE, isCustom: false, unreadable: false, updatedAt: null, readFailed: true };
   }
 }
 

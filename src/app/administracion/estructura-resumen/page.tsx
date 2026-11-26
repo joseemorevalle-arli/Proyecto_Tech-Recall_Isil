@@ -35,6 +35,17 @@ export default async function EstructuraResumenPage() {
         </p>
       </div>
 
+      {status.readFailed && (
+        <Alert variant="destructive">
+          <AlertCircle aria-hidden />
+          <AlertDescription className="text-destructive">
+            No pudimos consultar la estructura guardada, así que lo que ves abajo es la estructura por defecto y puede
+            no ser la que está en uso. Recarga la página antes de guardar: si guardas ahora, reemplazas la estructura
+            actual.
+          </AlertDescription>
+        </Alert>
+      )}
+
       {status.unreadable && (
         <Alert variant="destructive">
           <AlertCircle aria-hidden />
@@ -46,7 +57,13 @@ export default async function EstructuraResumenPage() {
       )}
 
       <div className="flex flex-col gap-1 rounded-xl border border-border px-4 py-3 text-sm">
-        <p className="font-medium">{status.isCustom ? "Estructura personalizada" : "Estructura por defecto"}</p>
+        <p className="font-medium">
+          {status.readFailed
+            ? "Estructura no disponible"
+            : status.isCustom
+              ? "Estructura personalizada"
+              : "Estructura por defecto"}
+        </p>
         <p className="text-muted-foreground">
           {status.isCustom && status.updatedAt
             ? `Última modificación: ${DATE_FORMAT.format(status.updatedAt)}. `

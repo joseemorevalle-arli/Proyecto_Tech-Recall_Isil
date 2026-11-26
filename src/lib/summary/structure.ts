@@ -69,6 +69,8 @@ export function parseStructure(raw: unknown): ParseStructureResult {
   const { sections: rawSections, extraInstructions: rawExtra } = raw as Record<string, unknown>;
 
   if (!Array.isArray(rawSections)) return invalid();
+  // Las instrucciones pueden faltar (no hay), pero si vienen tienen que ser texto
+  if (rawExtra !== undefined && rawExtra !== null && typeof rawExtra !== "string") return invalid();
   if (rawSections.length < 1 || rawSections.length > MAX_SECTIONS) {
     return { ok: false, fieldErrors: {}, formError: STRUCTURE_MESSAGES.sectionCount };
   }
