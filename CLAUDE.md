@@ -39,7 +39,7 @@ En el Sprint 1 cada integrante desarrolla 2 HU completas (front y back). **José
 - Commits pequeños, en español y con la clave de Jira de la subtarea. Ejemplo: `feat(HU02): formulario de registro [SCRUM-33]`.
 - Textos de la interfaz en español. Los mensajes que aparecen en los criterios de aceptación van **exactamente** como están escritos, con las comillas «».
 - Identificadores de código en inglés y comentarios en español, breves. Rutas visibles en español (`/crear-cuenta`, `/iniciar-sesion`, `/cursos`).
-- Los secretos van solo en `.env.local` y en las variables de entorno de Vercel, nunca en el código ni en un commit. Mantén `.env.example` al día y sin valores reales.
+- Los secretos van solo en `.env.local` y en las variables de entorno de Vercel, nunca en el código ni en un commit. Excepción: la clave de Gemini también se puede cargar desde el panel administrativo y se guarda cifrada en Firestore (`config/gemini`); la clave de cifrado (`CONFIG_ENCRYPTION_KEY`) sí va solo en variables de entorno. Mantén `.env.example` al día y sin valores reales.
 - La carpeta `contexto/` (informe y material del curso) **no se sube a GitHub** y debe estar en `.gitignore`.
 - Antes de dar algo por terminado, `npm run lint` y `npm run build` deben pasar sin errores.
 - No hagas `git push`, merges ni cambios en servicios externos (Firebase, Vercel, GitHub) sin que José lo confirme.
