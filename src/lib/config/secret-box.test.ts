@@ -64,6 +64,17 @@ test("un dato guardado con otra forma devuelve null sin lanzar error", () => {
   }
 });
 
+test("etiqueta larga, datos truncados, vector corto, clave de 16 bytes o una lista devuelven null", () => {
+  const sealed = sealSecret(SECRET, key, CONTEXT);
+  const b64 = (bytes: number) => Buffer.alloc(bytes).toString("base64");
+  const truncated = Buffer.from(sealed.data, "base64").subarray(1).toString("base64");
+  assert.equal(openSecret({ ...sealed, tag: b64(17) }, key, CONTEXT), null);
+  assert.equal(openSecret({ ...sealed, data: truncated }, key, CONTEXT), null);
+  assert.equal(openSecret({ ...sealed, iv: b64(8) }, key, CONTEXT), null);
+  assert.equal(openSecret(sealed, randomBytes(16), CONTEXT), null);
+  assert.equal(openSecret([1, 2], key, CONTEXT), null);
+});
+
 test("la clave de cifrado tiene que ser de 32 bytes en base64", () => {
   const valid = randomBytes(32).toString("base64");
   assert.equal(parseEncryptionKey(valid)?.length, 32);

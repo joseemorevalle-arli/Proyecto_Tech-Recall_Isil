@@ -40,6 +40,13 @@ test("al mostrarla solo se ven los últimos 4 caracteres", () => {
   assert.ok(!masked.includes(STORED_KEY.slice(0, -4)), "el resto de la clave no aparece");
 });
 
+test("de una clave corta no se muestra ningún carácter (4 caracteres serían la clave entera o casi)", () => {
+  for (const short of ["", "abcd", "abcdefgh", "0123456789A"]) {
+    assert.equal(maskGeminiKey(short), "••••••••");
+  }
+  assert.equal(maskGeminiKey("0123456789AB"), "••••••••89AB", "desde 12 caracteres sí se muestran los últimos 4");
+});
+
 test("con una clave guardada y legible se usa la guardada", async () => {
   const result = await resolveGeminiKey({ readStored: async () => storedDoc(), encryptionKey, envKey: ENV_KEY });
   assert.deepEqual(result, { key: STORED_KEY, source: "stored", storedUnreadable: false });
@@ -53,17 +60,39 @@ test("sin clave guardada se usa la del servidor, como antes de este cambio", asy
 });
 
 test("sin clave guardada y sin clave del servidor no hay clave", async () => {
-  for (const envKey of [undefined, "", "   "]) {
+  for (const envKey of [undefined, ""]) {
     const result = await resolveGeminiKey({ readStored: async () => null, encryptionKey, envKey });
     assert.deepEqual(result, { key: null, source: "none", storedUnreadable: false });
   }
 });
 
-test("si la clave guardada no se puede leer se usa la del servidor y se avisa", async () => {
+test("la clave del servidor se usa tal cual está en la variable, como antes de este cambio", async () => {
+  // Antes se le pasaba a Gemini el valor de GEMINI_API_KEY sin tocarlo: eso no cambia
+  for (const envKey of ["  clave-con-espacios-alrededor  ", "   "]) {
+    const result = await resolveGeminiKey({ readStored: async () => null, encryptionKey, envKey });
+    assert.deepEqual(result, { key: envKey, source: "env", storedUnreadable: false });
+  }
+});
+
+test("si la clave guardada no se puede leer se usa la del servidor y se avisa", async (t) => {
+  const logged = t.mock.method(console, "error", () => {});
   // Cifrada con otra clave de cifrado: es lo que pasa si alguien cambia CONFIG_ENCRYPTION_KEY
   const foreign = sealSecret(STORED_KEY, randomBytes(32), GEMINI_KEY_CONTEXT);
   const result = await resolveGeminiKey({ readStored: async () => foreign, encryptionKey, envKey: ENV_KEY });
   assert.deepEqual(result, { key: ENV_KEY, source: "env", storedUnreadable: true });
+
+  // Queda en los registros del servidor (no solo en el panel) y sin ninguna clave en el texto
+  assert.equal(logged.mock.callCount(), 1, "se registra una vez");
+  const text = JSON.stringify(logged.mock.calls[0].arguments);
+  assert.match(text, /no se puede leer/);
+  assert.ok(!text.includes(STORED_KEY) && !text.includes(ENV_KEY), "el registro no trae ninguna clave");
+});
+
+test("con una clave guardada legible, o sin clave guardada, no se registra ningún error", async (t) => {
+  const logged = t.mock.method(console, "error", () => {});
+  await resolveGeminiKey({ readStored: async () => storedDoc(), encryptionKey, envKey: ENV_KEY });
+  await resolveGeminiKey({ readStored: async () => null, encryptionKey, envKey: ENV_KEY });
+  assert.equal(logged.mock.callCount(), 0);
 });
 
 test("si falta la clave de cifrado la guardada no se puede leer: se usa la del servidor y se avisa", async () => {
@@ -119,7 +148,8 @@ test("solo el almacén de la clave lee GEMINI_API_KEY: las tres generaciones pas
   assert.ok(sourceFiles.length > 50, "la búsqueda sí recorre el código de la app");
 
   const reading = sourceFiles
-    .filter((f) => /process\.env\.GEMINI_API_KEY/.test(readFileSync(f, "utf8")))
+    // También la forma process.env["GEMINI_API_KEY"]
+    .filter((f) => /process\.env\s*(\.|\[\s*["'`])GEMINI_API_KEY/.test(readFileSync(f, "utf8")))
     .map((f) => relative(root, f).replaceAll("\\", "/"));
   assert.deepEqual(reading, ["src/lib/config/gemini-key-store.ts"]);
 

@@ -27,9 +27,13 @@ export function validateGeminiKey(raw: unknown): GeminiKeyValidation {
   return { ok: true, key };
 }
 
-// Lo único de la clave que se muestra en pantalla: sus últimos 4 caracteres
+// Lo único de la clave que se muestra en pantalla: sus últimos 4 caracteres.
+// De una clave corta no se muestra nada: 4 caracteres serían la clave entera o buena parte de ella.
+const MIN_LENGTH_TO_SHOW_ENDING = 12;
+
 export function maskGeminiKey(key: string): string {
-  return `••••••••${key.slice(-4)}`;
+  const ending = key.length >= MIN_LENGTH_TO_SHOW_ENDING ? key.slice(-4) : "";
+  return `••••••••${ending}`;
 }
 
 export type GeminiKeySource = "stored" | "env" | "none";
@@ -59,6 +63,14 @@ export async function resolveGeminiKey({
     if (doc !== null && doc !== undefined) {
       stored = encryptionKey ? openSecret(doc, encryptionKey, GEMINI_KEY_CONTEXT) : null;
       storedUnreadable = stored === null;
+      if (storedUnreadable) {
+        // Queda en los registros del servidor, no solo en el panel: la aplicación sigue con otra clave.
+        // Sin datos de la clave: solo el motivo.
+        console.error(
+          "La clave de Gemini guardada no se puede leer:",
+          encryptionKey ? "el dato no corresponde a la clave de cifrado actual" : "falta CONFIG_ENCRYPTION_KEY",
+        );
+      }
     }
   } catch (error) {
     // Solo el nombre del error: el mensaje podría traer rutas o datos de la petición
@@ -68,7 +80,7 @@ export async function resolveGeminiKey({
 
   if (stored) return { key: stored, source: "stored", storedUnreadable: false };
 
-  const fallback = envKey?.trim();
-  if (fallback) return { key: fallback, source: "env", storedUnreadable };
+  // La clave del servidor se usa tal cual está en la variable, como antes de existir el panel
+  if (envKey) return { key: envKey, source: "env", storedUnreadable };
   return { key: null, source: "none", storedUnreadable };
 }
