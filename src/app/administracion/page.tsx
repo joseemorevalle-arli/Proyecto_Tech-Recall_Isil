@@ -23,12 +23,12 @@ export default async function AdministracionPage() {
         <p className="text-sm text-muted-foreground">Sesión iniciada como {email}</p>
       </div>
 
-      {/* Estado vacío: todavía no hay otras opciones en el panel */}
+      {/* Las opciones del panel están en el menú; aquí solo se confirma el acceso */}
       <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border px-6 py-12 text-center">
         <ShieldCheck className="size-8 text-muted-foreground" aria-hidden />
         <h2 className="text-lg font-medium">Tu acceso de administrador está activo</h2>
         <p className="max-w-md text-sm text-muted-foreground">
-          Aquí aparecerán las opciones de administración a medida que se habiliten. Por ahora el panel solo confirma tu acceso.
+          Elige una opción del menú. Las demás opciones de administración aparecerán ahí a medida que se habiliten.
         </p>
       </div>
     </section>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, LayoutDashboard } from "lucide-react";
+import { ArrowLeft, KeyRound, LayoutDashboard } from "lucide-react";
 import { requireAdmin } from "@/lib/auth/admin";
 import { AdminNavLink } from "./admin-nav-link";
 
@@ -43,6 +43,12 @@ export default async function AdminLayout({
               <AdminNavLink href="/administracion" exact>
                 <LayoutDashboard className="size-4" aria-hidden />
                 Inicio
+              </AdminNavLink>
+            </li>
+            <li>
+              <AdminNavLink href="/administracion/clave-gemini">
+                <KeyRound className="size-4" aria-hidden />
+                Clave de Gemini
               </AdminNavLink>
             </li>
           </ul>

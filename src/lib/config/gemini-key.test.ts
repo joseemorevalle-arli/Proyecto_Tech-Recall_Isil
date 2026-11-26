@@ -97,6 +97,23 @@ test("las reglas de Firestore cierran config/ a todo cliente", () => {
   assert.match(read("firestore.rules"), /match \/config\/\{document\}\s*\{\s*allow read, write: if false;/);
 });
 
+test("cada acción del panel administrativo comprueba el rol de administrador", () => {
+  // El layout no se vuelve a ejecutar al enviar un formulario: cada Server Action tiene que llamar a requireAdmin()
+  const actionFiles = walk(join(root, "src/app/administracion")).filter(
+    (f) => /\.tsx?$/.test(f) && /^\s*["']use server["']/.test(readFileSync(f, "utf8")),
+  );
+  const names = actionFiles.map((f) => relative(root, f).replaceAll("\\", "/"));
+  assert.ok(names.includes("src/app/administracion/clave-gemini/actions.ts"), "la pantalla de la clave tiene acciones");
+
+  for (const file of actionFiles) {
+    const source = readFileSync(file, "utf8");
+    const exported = source.match(/export async function \w+/g) ?? [];
+    const guarded = source.match(/await requireAdmin\(\)/g) ?? [];
+    assert.ok(exported.length > 0, `${relative(root, file)} exporta acciones`);
+    assert.equal(guarded.length, exported.length, `${relative(root, file)}: cada acción debe llamar a requireAdmin()`);
+  }
+});
+
 test("solo el almacén de la clave lee GEMINI_API_KEY: las tres generaciones pasan por él", () => {
   const sourceFiles = walk(join(root, "src")).filter((f) => /\.(ts|tsx)$/.test(f) && !/\.test\.ts$/.test(f));
   assert.ok(sourceFiles.length > 50, "la búsqueda sí recorre el código de la app");
