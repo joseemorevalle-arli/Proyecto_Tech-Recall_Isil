@@ -2,7 +2,7 @@
 
 Proyecto Recall ISIL · Grupo 1. Las columnas **Resultado** y **Evidencia** las completa QA (Carlos León) al ejecutar las pruebas.
 
-Completa lo que ya existía (crear y ver cursos y clases, HU06, HU07 y HU08) con **editar** y **eliminar**.
+Completa lo que ya existía (crear y ver cursos y clases, HU06, HU07 y HU08) con **editar**, **eliminar** y **crear un curso sin sílabo** (HU28).
 
 - Entorno: local con `npm run demo` (el Sprint 1 se presenta en local)
 - Fecha de ejecución: _(pendiente)_
@@ -10,7 +10,7 @@ Completa lo que ya existía (crear y ver cursos y clases, HU06, HU07 y HU08) con
 
 ## Preparación
 
-- Se necesitan dos cuentas: **A** (con un curso y al menos una clase) y **B** (con otro curso). Para tener un curso, subir un sílabo (HU05 y HU06) o ejecutar `npm run seed:cursos -- <correo>`.
+- Se necesitan dos cuentas: **A** (con un curso y al menos una clase) y **B** (con otro curso). Para tener un curso, subir un sílabo (HU05 y HU06), crearlo a mano desde «Crear curso» (HU28) o ejecutar `npm run seed:cursos -- <correo>`.
 - Para las pruebas con datos de otra cuenta hay que copiar las direcciones (`/cursos/<id>`) desde la sesión de B.
 - Los casos marcados como **técnicos** manipulan el formulario con las herramientas del navegador (DevTools). Simulan a alguien que intenta saltarse las protecciones de la pantalla.
 - Para ver qué hay realmente guardado: http://127.0.0.1:4100/firestore (Authentication y Firestore del emulador).
@@ -33,8 +33,26 @@ Completa lo que ya existía (crear y ver cursos y clases, HU06, HU07 y HU08) con
 | CRUD-C12 | Cancelar no borra | En el diálogo, pulsar «Cancelar» y volver a abrir el curso. | El curso y sus clases siguen ahí. | | |
 | CRUD-C13 | Eliminar el curso y sus clases | Pulsar «Sí, eliminar». | Se vuelve a «Mis cursos» con el aviso «Curso eliminado» y el curso ya no aparece. En el emulador no queda el documento del curso ni su subcolección `classes`. | | |
 | CRUD-C14 | Eliminar solo borra lo propio (técnico) | 1. Con la cuenta A, abrir el diálogo de eliminar. 2. Con DevTools, cambiar el `value` del campo oculto `courseId` por el id del curso de B. 3. Pulsar «Sí, eliminar». | Aparece «No tienes acceso a este curso». El curso de B y sus clases siguen en el emulador. | | |
-| CRUD-C15 | Eliminar el último curso | Eliminar el único curso de la cuenta. | «Mis cursos» muestra «Aún no tienes cursos» con el botón «Subir sílabo». | | |
+| CRUD-C15 | Eliminar el último curso | Eliminar el único curso de la cuenta. | «Mis cursos» muestra «Aún no tienes cursos» con los botones «Subir sílabo» y «Crear curso». | | |
 | CRUD-C16 | Sin sesión | En una ventana de incógnito, abrir `/cursos/<id>/editar`. | Se redirige a «Iniciar sesión». | | |
+
+## Crear un curso sin sílabo (HU28)
+
+El curso se crea solo con su nombre; las unidades y sesiones se agregan después con «Editar curso» (HU07). Los resultados están **pendientes**: los completa QA al ejecutarlos en el navegador; el desarrollo solo comprobó las pruebas unitarias, el lint y el build.
+
+| ID | Escenario | Pasos | Resultado esperado | Resultado | Evidencia |
+|---|---|---|---|---|---|
+| HU28-C01 | Crear un curso sin sílabo | 1. En «Mis cursos», pulsar «Crear curso». 2. Escribir el nombre (por ejemplo «Desarrollo Web»). 3. Pulsar «Crear curso». | Se abre la página del curso nuevo con su nombre. Al volver a «Mis cursos» aparece igual que un curso generado desde el sílabo, con «0 unidades · 0 sesiones». En el emulador queda un documento en `users/{uid}/courses` con `name`, `units` vacío y `createdAt`. | Pendiente | |
+| HU28-C02 | Sin cursos: dos caminos | Iniciar sesión con una cuenta que todavía no tiene cursos. | Se muestra «Aún no tienes cursos», el texto «Sube el sílabo oficial de tu curso y armaremos sus unidades y sesiones, o crea el curso a mano.» y los botones «Subir sílabo» y «Crear curso». | Pendiente | |
+| HU28-C03 | El sílabo sigue siendo recomendado | 1. En «Mis cursos», pulsar «Crear curso». 2. Escribir un nombre y guardarlo. | Arriba del formulario está el aviso «Recomendado: sube el sílabo oficial de tu curso en PDF y Recall arma las unidades y sesiones por ti.», sin campos de archivo. El aviso no bloquea: el curso se guarda sin cargar nada. | Pendiente | |
+| HU28-C04 | El enlace del aviso | En el aviso de «Crear curso», pulsar «Subir sílabo». | Se abre la pantalla «Subir sílabo» (HU05). | Pendiente | |
+| HU28-C05 | Unidades y sesiones opcionales | 1. Crear un curso solo con su nombre. 2. Abrirlo y pulsar «Editar curso». 3. Agregar una unidad y una sesión y guardar. | El curso nuevo se abre sin unidades. Después de editarlo muestra la unidad y la sesión agregadas. | Pendiente | |
+| HU28-C06 | Nombre vacío | 1. En «Crear curso», pulsar «Crear curso» sin escribir nada. 2. Escribir solo espacios y volver a pulsar. | Aparece «Ingresa el nombre del curso.» junto al campo, en rojo. No se guarda nada: «Mis cursos» sigue igual y en el emulador no aparece un documento nuevo. | Pendiente | |
+| HU28-C07 | Nombre demasiado largo | 1. En «Crear curso», pegar un nombre de más de 120 caracteres. | El campo no acepta más de 120 caracteres y el curso se guarda con el nombre recortado a ese límite. | Pendiente | |
+| HU28-C08 | Validación en el servidor (técnico) | 1. En «Crear curso», quitar con DevTools el atributo `maxLength` del campo. 2. Escribir un nombre de 121 caracteres. 3. Pulsar «Crear curso». | Aparece «El nombre puede tener hasta 120 caracteres» junto al campo y no se guarda nada. | Pendiente | |
+| HU28-C09 | Sin sesión | En una ventana de incógnito, abrir `/cursos/nuevo`. | Se redirige a «Iniciar sesión». | Pendiente | |
+| HU28-C10 | Curso creado a mano de otra cuenta | 1. Con la cuenta B, crear un curso a mano y copiar su dirección (`/cursos/<id>`). 2. Con la cuenta A, abrir esa dirección. | Se muestra «No tienes acceso a este curso». | Pendiente | |
+| HU28-C11 | «Crear curso» en un móvil (375 px) | Abrir `/cursos/nuevo` a 375 px de ancho. | El aviso, el campo y el botón «Crear curso» ocupan el ancho sin desplazamiento horizontal. En «Mis cursos» sin cursos, los botones «Subir sílabo» y «Crear curso» se ven completos. | Pendiente | |
 
 ## Clases
 
@@ -64,7 +82,7 @@ Completa lo que ya existía (crear y ver cursos y clases, HU06, HU07 y HU08) con
 
 ## Pruebas automáticas
 
-`npm test` cubre la validación de la edición de un curso (`src/lib/courses/edit.test.ts`): el formato guardado, la renumeración al quitar o mover filas sin confiar en los números del navegador, el recorte de espacios, los límites de largo y de cantidad, los datos mal formados y que se ignoren los campos de más.
+`npm test` cubre la validación de la edición de un curso (`src/lib/courses/edit.test.ts`): el formato guardado, la renumeración al quitar o mover filas sin confiar en los números del navegador, el recorte de espacios, los límites de largo y de cantidad, los datos mal formados y que se ignoren los campos de más. También cubre la validación del alta manual de la HU28 (`src/lib/courses/create.test.ts`): el curso queda solo con el nombre y sin unidades, el recorte de espacios, el límite de 120 caracteres, el mensaje exacto «Ingresa el nombre del curso.» y que se ignoren las unidades u otros campos que mande el navegador.
 
 ## Evidencia preliminar del desarrollo
 
