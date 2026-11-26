@@ -8,6 +8,7 @@ import { isEmailVerified, VERIFICATION_MESSAGES } from "@/lib/auth/verification"
 import { classesCollection, getClassContent } from "@/lib/classes/queries";
 import { CLASS_MESSAGES } from "@/lib/classes/schema";
 import { getGeminiApiKey } from "@/lib/config/gemini-key-store";
+import { getSummaryStructure } from "@/lib/config/summary-structure-store";
 import { getCourse } from "@/lib/courses/queries";
 import { generateSummary } from "@/lib/summary/generate-summary";
 import { transcriptToPlainText } from "@/lib/transcription/text";
@@ -57,7 +58,11 @@ export async function generateSummaryAction(
     }
     const client = new GoogleGenAI({ apiKey }) as unknown as GeminiClient;
 
-    const generated = await generateSummary(client, transcriptToPlainText(found.transcript));
+    // La estructura vigente del panel administrativo. El resumen guarda los nombres de sus secciones:
+    // un cambio posterior de la estructura no lo altera.
+    const structure = await getSummaryStructure();
+
+    const generated = await generateSummary(client, transcriptToPlainText(found.transcript), { structure });
     if (!generated.ok) return { status: "error", message: SUMMARY_MESSAGES.generateFailed };
 
     await classesCollection(uid, course.id)
