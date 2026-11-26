@@ -206,10 +206,13 @@ En el detalle de la clase, con transcripción, aparece «Generar resumen». El r
 ```ts
 {
   // ...campos de la HU08, HU09 y HU11
-  summary: { topics: [{ title: "...", keyIdeas: ["...", "..."], evidence: "frase de la clase" }] }, // 1 a 10 temas
+  // 1 a 10 temas; cada tema guarda sus secciones con el nombre que tenían al generarlo
+  summary: { topics: [{ title: "...", evidence: "frase de la clase", sections: [{ name: "Ideas clave", items: ["...", "..."] }] }] },
   summaryGeneratedAt: Timestamp, // la pone el servidor
 }
 ```
+
+- Las secciones de cada tema las define un administrador (ver «Estructura del resumen»). Los resúmenes guardados antes de ese cambio tienen `keyIdeas: ["..."]` en lugar de `sections`: se siguen leyendo y se muestran como «Ideas clave» (`src/lib/summary/schema.ts`). No se reescriben.
 
 - `generateSummary` (`src/lib/summary/generate-summary.ts`) sigue el mismo diseño que el cuestionario: salida JSON con esquema, como máximo 2 intentos de ~55 s y la transcripción delimitada para que no pueda colar instrucciones.
 - Escenario 2 («no agrega temas que no se dictaron»): cada tema trae la frase de la clase donde se dictó (`evidence`). `selectSupportedTopics` descarta los temas cuya frase no aparece en la transcripción; si se descarta más de la mitad, el intento cuenta como fallido. La frase se muestra debajo de cada tema para que el estudiante pueda comprobarlo.
@@ -258,6 +261,16 @@ Al terminar un cuestionario («Ver mi puntaje»), el intento se guarda en `users
 - **Para agregar una opción al panel:** crea la página dentro de `src/app/administracion/`, llama a `requireAdmin()` como primera línea de la página y de cada Server Action (el layout no se vuelve a ejecutar al navegar) y suma el enlace al menú de `src/app/administracion/layout.tsx`. Una prueba (`admin-guard.test.ts`) falla si el layout o alguna página del panel no llama a `requireAdmin()`.
 - El enlace «Administración» del encabezado solo se muestra a administradores. Es una comodidad: la protección real es `requireAdmin()`.
 
+## Estructura del resumen (panel administrativo)
+
+- Un administrador define en `/administracion/estructura-resumen` cómo es el resumen de una clase: las **secciones** de cada tema (nombre, qué debe contener, máximo de ideas y orden) y unas **instrucciones adicionales** para la IA. Vale para todos los estudiantes desde la siguiente generación, sin reiniciar el servidor.
+- **Qué no se configura:** cada tema lleva siempre su título y la frase de la clase que lo respalda, y el resumen incluye solo temas dictados en la transcripción (HU10, escenario 2). Las instrucciones adicionales van dentro del prompt después de las reglas fijas, con el aviso de que ante una contradicción gana la regla; además, la comprobación de la frase de respaldo la hace el código, no la IA.
+- **Límites:** de 1 a 5 secciones, nombre de hasta 60 caracteres, descripción de hasta 300, de 1 a 10 ideas por sección e instrucciones de hasta 1000 caracteres. Dos secciones no pueden llamarse igual. Las reglas están en `src/lib/summary/structure.ts` (`parseStructure`) y el servidor las aplica al guardar.
+- **Solo resúmenes nuevos:** cambiar la estructura no toca los resúmenes ya generados. Cada resumen guarda el nombre de sus secciones, así que se sigue viendo como se generó.
+- **Dónde se guarda:** en el documento `config/summary` de Firestore (colección cerrada a todo cliente), con `updatedBy`. Sin documento rige la estructura por defecto: una sección «Ideas clave» de hasta 6 ideas, igual que antes. «Restablecer» borra el documento.
+- **Si lo guardado no se puede leer** (documento alterado), los resúmenes se generan con la estructura por defecto y el panel lo avisa.
+- Si la IA devuelve más ideas que el máximo de una sección, se guardan las primeras. Una sección sin contenido en un tema no se muestra; un tema sin ninguna idea se descarta.
+
 ## Clave de Gemini (panel administrativo)
 
 - Un administrador carga, cambia o quita la clave de Gemini en `/administracion/clave-gemini`. Vale para toda la aplicación: la usan las generaciones de curso (HU06), resumen (HU10) y cuestionario (HU11) desde la siguiente petición, sin reiniciar el servidor.
@@ -270,6 +283,8 @@ Al terminar un cuestionario («Ver mi puntaje»), el intento se guarda en `users
 
 ## Riesgos conocidos
 
+- **Cualquier administrador cambia la estructura del resumen de toda la aplicación**, incluidas las instrucciones que recibe la IA. Una mala descripción o unas instrucciones confusas empeoran los resúmenes nuevos de todos los estudiantes hasta que se corrija o se restablezca. Se guarda quién la cambió por última vez, no un historial.
+- **Un resumen ya generado no se puede volver a generar** (HU10, escenario 3): tras cambiar la estructura, las clases que ya tenían resumen conservan el anterior.
 - **La clave de Gemini no se comprueba al guardarla.** Una clave mal copiada hace fallar todas las generaciones hasta que un administrador la corrija o la quite.
 - **Cualquier administrador puede cambiar la clave de Gemini de toda la aplicación**, y con ella la cuenta de Google a la que se carga el uso. Se guarda quién la cambió por última vez (`updatedBy` en `config/gemini`), no un historial.
 

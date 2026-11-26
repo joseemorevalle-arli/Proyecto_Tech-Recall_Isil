@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, KeyRound, LayoutDashboard } from "lucide-react";
+import { ArrowLeft, KeyRound, LayoutDashboard, ListTree } from "lucide-react";
 import { requireAdmin } from "@/lib/auth/admin";
 import { AdminNavLink } from "./admin-nav-link";
 
@@ -38,11 +38,17 @@ export default async function AdminLayout({
       <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8 md:flex-row">
         {/* Menú del panel: las demás HU del administrador agregan aquí sus opciones */}
         <nav aria-label="Panel administrativo" className="md:w-56 md:shrink-0">
-          <ul className="flex flex-row gap-2 md:flex-col">
+          <ul className="flex flex-row flex-wrap gap-2 md:flex-col">
             <li>
               <AdminNavLink href="/administracion" exact>
                 <LayoutDashboard className="size-4" aria-hidden />
                 Inicio
+              </AdminNavLink>
+            </li>
+            <li>
+              <AdminNavLink href="/administracion/estructura-resumen">
+                <ListTree className="size-4" aria-hidden />
+                Estructura del resumen
               </AdminNavLink>
             </li>
             <li>
