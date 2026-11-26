@@ -49,7 +49,8 @@ Están descritas en `.env.example`, con el origen de cada una.
 |---|---|
 | `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` | Cuenta de servicio del Admin SDK (servidor) |
 | `FIREBASE_API_KEY` | Clave web para el REST de inicio de sesión. Solo servidor, sin `NEXT_PUBLIC_` |
-| `GEMINI_API_KEY` | Clave de la API de Gemini, para generar el curso desde el sílabo (HU06), el resumen (HU10) y el cuestionario (HU11) de una clase. Solo servidor |
+| `GEMINI_API_KEY` | Clave de la API de Gemini, para generar el curso desde el sílabo (HU06), el resumen (HU10) y el cuestionario (HU11) de una clase. Solo servidor. Es la clave de respaldo: si un administrador carga otra desde el panel, se usa esa |
+| `CONFIG_ENCRYPTION_KEY` | Clave de cifrado (32 bytes en base64) con la que se guarda la clave de Gemini cargada desde el panel administrativo. Solo servidor. Sin ella el panel avisa y no deja guardar |
 | `TRANSCRIPTION_SERVICE_URL` | Dirección del microservicio de transcripción (`recall_isil_api`, en Render) para la HU09. Solo servidor |
 | `TRANSCRIPTION_API_KEY` | Clave secreta compartida con el microservicio (la misma que allá se llama `TRANSCRIPTION_API_KEY`; al menos 16 caracteres, mejor 32 bytes aleatorios). Solo servidor |
 | `APP_URL` | Opcional. Dirección pública de la app: después de verificar el correo (HU04), Firebase ofrece volver a `{APP_URL}/cursos`. El dominio tiene que estar en «Dominios autorizados» de Firebase Authentication |
@@ -68,7 +69,8 @@ Están descritas en `.env.example`, con el origen de cada una.
 | `npm test` | Pruebas automáticas (`node --test` sobre `src/**/*.test.ts`) |
 | `npm run emulators` | Emuladores de Firebase Auth (9099) y Firestore (8080) |
 | `npm run demo` | Emuladores + cuentas de demostración + servidor de desarrollo, en un solo comando |
-| `npm run seed:demo` | Crea las cuentas de demostración (los emuladores deben estar encendidos) |
+| `npm run seed:demo` | Crea las cuentas de demostración (los emuladores deben estar encendidos). La primera de `DEMO_ACCOUNTS` queda como administradora |
+| `npm run make-admin -- <correo>` | Da el rol de administrador a una cuenta que ya existe (HU21) |
 | `npm run seed:cursos -- <correo>` | Crea cursos de prueba en los emuladores para esa cuenta |
 
 ## Cómo funciona la sesión
@@ -247,8 +249,31 @@ Al terminar un cuestionario («Ver mi puntaje»), el intento se guarda en `users
 - La contraseña nueva se crea en la página de Firebase que abre el enlace. Si `APP_URL` está configurada, al terminar se vuelve a `{APP_URL}/iniciar-sesion` (el dominio debe estar autorizado en Firebase, como en la HU04). Firebase invalida las sesiones abiertas al cambiar la contraseña.
 - **En los emuladores** no se envía el correo: el enlace aparece en la terminal de `npm run demo`, y su página no tiene formulario: se agrega `&newPassword=LaNueva123` al final del enlace.
 
+## Panel administrativo (HU21)
+
+- El panel está en `/administracion`. Solo entran las cuentas con el rol de administrador. Sin sesión va a iniciar sesión; con sesión pero sin el rol responde la misma página «no encontrada» que una dirección inexistente (`src/app/not-found.tsx`), para no revelar que el panel existe.
+- **Dónde vive el rol:** en la colección `admins/{uid}`, no en `users/{uid}`. Las reglas de Firestore dejan a cada estudiante escribir en su propio `users/{uid}`; un rol guardado ahí se lo podría dar él mismo. `admins/` queda cerrada a todo cliente (`firestore.rules`) y solo la toca el servidor.
+- **Cómo se comprueba:** `requireAdmin()` (`src/lib/auth/admin.ts`) lee `admins/{uid}` en cada petición; el rol no va en la cookie. Si un administrador le quita el rol a alguien, esa persona pierde el acceso en su siguiente petición, sin esperar a que venza la sesión. Si no se puede leer el rol, se niega el acceso.
+- **Primer administrador:** `npm run make-admin -- correo@mail.isil.pe` (la cuenta debe estar registrada). Con los emuladores usa las variables `FIREBASE_AUTH_EMULATOR_HOST` y `FIRESTORE_EMULATOR_HOST`; con el proyecto real, las variables `FIREBASE_*` de `.env.local`. En la demo local, `npm run demo` deja administradora a la primera cuenta de `DEMO_ACCOUNTS`.
+- **Para agregar una opción al panel:** crea la página dentro de `src/app/administracion/`, llama a `requireAdmin()` como primera línea de la página y de cada Server Action (el layout no se vuelve a ejecutar al navegar) y suma el enlace al menú de `src/app/administracion/layout.tsx`. Una prueba (`admin-guard.test.ts`) falla si el layout o alguna página del panel no llama a `requireAdmin()`.
+- El enlace «Administración» del encabezado solo se muestra a administradores. Es una comodidad: la protección real es `requireAdmin()`.
+
+## Clave de Gemini (panel administrativo)
+
+- Un administrador carga, cambia o quita la clave de Gemini en `/administracion/clave-gemini`. Vale para toda la aplicación: la usan las generaciones de curso (HU06), resumen (HU10) y cuestionario (HU11) desde la siguiente petición, sin reiniciar el servidor.
+- **Qué clave se usa:** la guardada desde el panel; si no hay ninguna, o no se puede leer, la de la variable `GEMINI_API_KEY` (como antes). `getGeminiApiKey()` (`src/lib/config/gemini-key-store.ts`) es el único lugar que lo decide: una prueba falla si otro archivo lee `GEMINI_API_KEY` directamente.
+- **Cómo se guarda:** cifrada (AES-256-GCM) en el documento `config/gemini` de Firestore. La colección `config/` está cerrada a todo cliente (`firestore.rules`). La clave de cifrado no está en la base de datos: es la variable de entorno `CONFIG_ENCRYPTION_KEY`. Quien solo tenga acceso a la base de datos no puede leer la clave de Gemini.
+- **Qué se muestra:** solo los últimos 4 caracteres (de una clave de menos de 12 caracteres, ninguno). La clave completa nunca vuelve al navegador ni se escribe en los registros.
+- **Para activarlo:** genera la clave de cifrado con `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` y ponla en `CONFIG_ENCRYPTION_KEY` (en `.env.local` y, cuando se despliegue, en las variables del servidor). Sin esa variable el panel avisa y no deja guardar; las generaciones siguen con `GEMINI_API_KEY`.
+- **Si cambia `CONFIG_ENCRYPTION_KEY`:** la clave guardada deja de poder leerse. El panel lo avisa, queda un error en los registros del servidor en cada generación y se usa `GEMINI_API_KEY` hasta que un administrador vuelva a guardar la clave.
+- Es una excepción a la regla «los secretos van solo en variables de entorno» y aplica solo a esta clave.
+
 ## Riesgos conocidos
 
+- **La clave de Gemini no se comprueba al guardarla.** Una clave mal copiada hace fallar todas las generaciones hasta que un administrador la corrija o la quite.
+- **Cualquier administrador puede cambiar la clave de Gemini de toda la aplicación**, y con ella la cuenta de Google a la que se carga el uso. Se guarda quién la cambió por última vez (`updatedBy` en `config/gemini`), no un historial.
+
+- **Se puede descubrir que existe `/administracion`.** Quien no es administrador ve en pantalla la misma página «no encontrada» que en una ruta inexistente, pero la respuesta cruda de Next no es idéntica (en producción: 404 con otro esqueleto de error y otro tamaño; con la navegación del cliente, 200 en lugar de 404; y el contenido interno nombra el fragmento de código de la página). Sin sesión tampoco se oculta: `/administracion` redirige al inicio de sesión y una ruta inexistente da 404 (lo pide el escenario E3). Solo revela que la ruta existe: no expone datos ni da acceso, porque el rol se comprueba en el servidor antes de armar cualquier contenido. Quitar el `layout.tsx` del panel se probó y no lo evita. Cerrarlo del todo exigiría que todas las rutas desconocidas se comportaran como el panel, y no vale el costo hoy.
 - El mensaje «Este correo ya está registrado» (criterio de HU02) revela que un correo tiene cuenta.
 - El registro con el Admin SDK no tiene la protección contra abuso del registro de Firebase.
 - Desde la HU04 (Sprint 3) se puede registrar un correo de ISIL ajeno, pero no se puede generar contenido sin abrir el enlace que llega a ese correo.

@@ -4,6 +4,7 @@ import { GoogleGenAI } from "@google/genai";
 import { FieldValue } from "firebase-admin/firestore";
 import { requireSession } from "@/lib/auth/session";
 import { isEmailVerified, VERIFICATION_MESSAGES } from "@/lib/auth/verification";
+import { getGeminiApiKey } from "@/lib/config/gemini-key-store";
 import { adminDb } from "@/lib/firebase/admin";
 import { extractPdfText, looksLikePdf } from "@/lib/syllabus/extract-text";
 import { generateCourse, type GeminiClient } from "@/lib/syllabus/generate-course";
@@ -87,9 +88,10 @@ export async function generarEstructuraCurso(formData: FormData): Promise<Result
     return { exito: false, mensaje: MSG.generateFailed };
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  // La clave cargada desde el panel administrativo o, si no hay, la del servidor
+  const apiKey = await getGeminiApiKey();
   if (!apiKey) {
-    console.error("Falta la variable de entorno GEMINI_API_KEY.");
+    console.error("No hay clave de Gemini: ni cargada desde el panel administrativo ni en GEMINI_API_KEY.");
     return { exito: false, mensaje: MSG.generateFailed };
   }
 

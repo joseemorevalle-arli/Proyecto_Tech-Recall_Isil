@@ -46,6 +46,7 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 
 console.log("Cuentas de demostración:");
+let adminGranted = false;
 for (const email of accounts) {
   if (!domains.includes(email.split("@").pop())) {
     console.warn(`  - ${email}: omitida, su dominio no está en ALLOWED_EMAIL_DOMAINS`);
@@ -68,7 +69,21 @@ for (const email of accounts) {
   if (!(await userDoc.get()).exists) {
     await userDoc.create({ email, createdAt: FieldValue.serverTimestamp() });
   }
-  console.log(`  ✓ ${email}`);
+  // HU21: la primera cuenta que SÍ se crea (no la que se omitió por dominio) queda como administradora
+  // para poder probar el panel. Las demás siguen siendo estudiantes. Solo ocurre en emuladores
+  // (arriba se rechaza otro entorno).
+  const makeAdmin = !adminGranted;
+  if (makeAdmin) {
+    const adminDoc = db.doc(`admins/${user.uid}`);
+    if (!(await adminDoc.get()).exists) {
+      await adminDoc.create({ email, createdAt: FieldValue.serverTimestamp(), grantedBy: "seed-demo" });
+    }
+    adminGranted = true;
+  }
+  console.log(`  ✓ ${email}${makeAdmin ? " (administrador)" : ""}`);
+}
+if (!adminGranted) {
+  console.warn("Ninguna cuenta quedó como administradora (todas se omitieron). El panel no tendrá acceso: usa `npm run make-admin -- <correo>`.");
 }
 
 await deleteApp(app);

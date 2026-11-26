@@ -11,6 +11,7 @@
     "emulators": "firebase emulators:start --only auth,firestore --project demo-recall-isil",
     "demo": "firebase emulators:exec --only auth,firestore --project demo-recall-isil --ui \"npm run seed:demo && npm run dev\"",
     "seed:demo": "node scripts/seed-demo.mjs",
+    "make-admin": "node scripts/make-admin.mjs",
     "seed:cursos": "node scripts/seed-courses.mjs"
   },
   "dependencies": {
