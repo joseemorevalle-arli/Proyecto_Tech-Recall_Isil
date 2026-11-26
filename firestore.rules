@@ -14,5 +14,11 @@ service cloud.firestore {
     match /admins/{uid} {
       allow read, write: if false;
     }
+
+    // Configuración de la aplicación (por ejemplo, la clave de Gemini cifrada en config/gemini).
+    // Ningún cliente lee ni escribe: solo el servidor (Admin SDK), después de comprobar el rol de administrador.
+    match /config/{document} {
+      allow read, write: if false;
+    }
   }
 }

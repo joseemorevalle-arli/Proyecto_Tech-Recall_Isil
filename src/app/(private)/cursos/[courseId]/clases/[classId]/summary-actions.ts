@@ -7,6 +7,7 @@ import { requireSession } from "@/lib/auth/session";
 import { isEmailVerified, VERIFICATION_MESSAGES } from "@/lib/auth/verification";
 import { classesCollection, getClassContent } from "@/lib/classes/queries";
 import { CLASS_MESSAGES } from "@/lib/classes/schema";
+import { getGeminiApiKey } from "@/lib/config/gemini-key-store";
 import { getCourse } from "@/lib/courses/queries";
 import { generateSummary } from "@/lib/summary/generate-summary";
 import { transcriptToPlainText } from "@/lib/transcription/text";
@@ -48,9 +49,10 @@ export async function generateSummaryAction(
     // HU04, escenario 2: sin el correo verificado no se genera
     if (!(await isEmailVerified(uid))) return { status: "error", message: VERIFICATION_MESSAGES.required };
 
-    const apiKey = process.env.GEMINI_API_KEY;
+    // La clave cargada desde el panel administrativo o, si no hay, la del servidor
+    const apiKey = await getGeminiApiKey();
     if (!apiKey) {
-      console.error("Falta la variable de entorno GEMINI_API_KEY.");
+      console.error("No hay clave de Gemini: ni cargada desde el panel administrativo ni en GEMINI_API_KEY.");
       return { status: "error", message: SUMMARY_MESSAGES.generateFailed };
     }
     const client = new GoogleGenAI({ apiKey }) as unknown as GeminiClient;
