@@ -60,7 +60,9 @@ export default async function EstructuraResumenPage() {
         <p className="font-medium">
           {status.readFailed
             ? "Estructura no disponible"
-            : status.isCustom
+            : status.unreadable
+              ? "Estructura guardada no válida"
+              : status.isCustom
               ? "Estructura personalizada"
               : "Estructura por defecto"}
         </p>

@@ -14,12 +14,11 @@ const MAX_ATTEMPTS = 2;
 export const SUMMARY_PROMPT_MARKER = "=====TRANSCRIPCION=====";
 
 // Los textos que escribe el administrador van dentro del prompt: sin la marca no pueden cerrar el bloque de datos
-// Se repite hasta que no quede ninguna: al quitar una marca, el texto de sus dos lados puede formar otra.
-function withoutMarker(value: string): string {
-  let clean = value;
-  while (clean.includes(SUMMARY_PROMPT_MARKER)) clean = clean.replaceAll(SUMMARY_PROMPT_MARKER, "");
-  return clean;
-}
+// La marca empieza con cinco «=» seguidos: se acorta cualquier tramo de cinco o más y así no puede aparecer
+// ni recomponerse. Es una sola pasada: quitar la marca y repetir tardaba segundos con marcas anidadas.
+// Un «===» de una clase de programación queda intacto.
+const MARKER_RUN = /={5,}/g;
+const withoutMarker = (value: string) => value.replace(MARKER_RUN, "====");
 
 // Esquema de la respuesta: cada sección de la estructura es una lista del tema, con su `id` como nombre de campo
 function buildResponseSchema(structure: SummaryStructure) {
