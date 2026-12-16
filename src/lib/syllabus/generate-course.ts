@@ -19,9 +19,10 @@ export interface GeminiClient {
   };
 }
 
-// Se probó con la clave del proyecto: "gemini-flash-latest" se colgaba o respondía 503 y
-// "gemini-2.5-flash" ya no está disponible para cuentas nuevas. Si Google retira este modelo, cambiar aquí.
-export const GEMINI_MODEL = "gemini-3.5-flash";
+// Modelo estable vigente (nov-2026). Con la clave del proyecto, "gemini-3.8-flash" y "gemini-3.6-flash"
+// respondieron 503 sostenido (el 3.6 tras ~60 s); "gemini-3.5-flash" está obsoleto y "gemini-2.5-flash" ya no
+// está disponible para cuentas nuevas. Si Google retira este modelo, cambiar aquí.
+export const GEMINI_MODEL = "gemini-3.5-flash-lite";
 const DEFAULT_TIMEOUT_MS = 60_000;
 
 // Esquema de la respuesta (JSON). Los nombres en español son los que se piden en el prompt.
@@ -118,8 +119,13 @@ export async function generateCourse(
 
     return mapGeminiCourse(response.text ?? "");
   } catch (error) {
-    // Solo el nombre del error: el mensaje podría traer datos de la petición
-    console.error("Error al generar el curso con Gemini:", error instanceof Error ? error.name : "desconocido");
+    // Solo el nombre y el código HTTP: el mensaje podría traer datos de la petición
+    const status = (error as { status?: unknown } | null)?.status;
+    console.error(
+      "Error al generar el curso con Gemini:",
+      error instanceof Error ? error.name : "desconocido",
+      typeof status === "number" ? `HTTP ${status}` : "",
+    );
     return { ok: false };
   } finally {
     clearTimeout(timer);

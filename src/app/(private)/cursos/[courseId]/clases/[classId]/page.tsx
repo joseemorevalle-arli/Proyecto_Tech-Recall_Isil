@@ -17,6 +17,7 @@ import { requireSession } from "@/lib/auth/session";
 import { getClass, getClassContent } from "@/lib/classes/queries";
 import { getCourse } from "@/lib/courses/queries";
 import type { Summary } from "@/lib/summary/schema";
+import { DEFAULT_SECTION_NAME } from "@/lib/summary/structure";
 import { formatDateTime } from "../../../utils";
 import { CourseNoAccess } from "../../course-no-access";
 import { GenerateQuizButton } from "./cuestionario/generate-quiz-button";
@@ -209,9 +210,15 @@ export default async function ClasePage({ params }: ClasePageProps) {
   );
 }
 
-// HU10, escenario 1: los temas de la clase, cada uno con sus ideas clave.
-// Escenario 2: cada tema muestra la frase de la clase donde se dictó.
+// HU10, escenario 1: los temas de la clase, cada uno con sus secciones de ideas (las define el administrador
+// en «Estructura del resumen»; cada resumen conserva las suyas). Escenario 2: cada tema muestra la frase de
+// la clase donde se dictó.
 function SummaryTopics({ summary }: { summary: Summary }) {
+  // El resumen de siempre (una sola sección «Ideas clave») se ve sin subtítulos
+  const plain = summary.topics.every(
+    (topic) => topic.sections.length === 1 && topic.sections[0].name === DEFAULT_SECTION_NAME,
+  );
+
   return (
     <ol className="flex flex-col gap-5">
       {summary.topics.map((topic, i) => (
@@ -219,13 +226,18 @@ function SummaryTopics({ summary }: { summary: Summary }) {
           <h3 className="font-heading text-base break-words">
             {i + 1}. {topic.title}
           </h3>
-          <ul className="flex list-disc flex-col gap-1 pl-5 text-sm">
-            {topic.keyIdeas.map((idea, j) => (
-              <li key={j} className="break-words">
-                {idea}
-              </li>
-            ))}
-          </ul>
+          {topic.sections.map((section, k) => (
+            <div key={k} className="flex flex-col gap-1">
+              {!plain && <h4 className="text-sm font-medium break-words">{section.name}</h4>}
+              <ul className="flex list-disc flex-col gap-1 pl-5 text-sm">
+                {section.items.map((idea, j) => (
+                  <li key={j} className="break-words">
+                    {idea}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
           <p className="flex items-start gap-2 border-l-2 border-border pl-3 text-xs break-words text-muted-foreground italic">
             <Quote className="mt-0.5 size-3 shrink-0" aria-hidden />
             <span>

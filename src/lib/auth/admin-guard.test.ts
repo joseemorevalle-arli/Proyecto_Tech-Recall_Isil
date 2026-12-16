@@ -29,6 +29,22 @@ test("HU21: el layout y CADA página del panel llaman a requireAdmin() (el layou
   }
 });
 
+test("cada Server Action del panel comprueba el rol antes de hacer nada", () => {
+  const files = walk(join(root, "src/app/administracion")).filter((f) => /(^|[\\/])actions\.ts$/.test(f));
+  assert.ok(files.length >= 2, "la búsqueda sí encuentra las acciones del panel");
+  for (const file of files) {
+    const source = readFileSync(file, "utf8");
+    const actions = source.split(/^export async function /m).slice(1);
+    assert.ok(actions.length > 0, `${relative(root, file)} exporta acciones`);
+    for (const action of actions) {
+      const name = action.slice(0, action.indexOf("("));
+      const body = action.slice(action.indexOf("{"));
+      // La primera instrucción es la comprobación: nada se lee ni se valida antes
+      assert.match(body, /^\{\s*(\/\/[^\n]*\n\s*)*(const \{ uid \} = )?await requireAdmin\(\);/, `${name} debe empezar con requireAdmin()`);
+    }
+  }
+});
+
 test("HU21: las reglas de Firestore cierran admins/{uid} a todo cliente", () => {
   const rules = read("firestore.rules");
   assert.match(rules, /match \/admins\/\{uid\}\s*\{\s*allow read, write: if false;/);
