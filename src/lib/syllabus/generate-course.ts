@@ -23,6 +23,19 @@ export interface GeminiClient {
 // respondieron 503 sostenido (el 3.6 tras ~60 s); "gemini-3.5-flash" está obsoleto y "gemini-2.5-flash" ya no
 // está disponible para cuentas nuevas. Si Google retira este modelo, cambiar aquí.
 export const GEMINI_MODEL = "gemini-3.5-flash-lite";
+
+// Código HTTP de un error de Gemini (ApiError lo trae en `status`: 503 = saturado, 429 = límite de uso)
+export function geminiErrorStatus(error: unknown): number | undefined {
+  const status = (error as { status?: unknown } | null)?.status;
+  return typeof status === "number" ? status : undefined;
+}
+
+// Texto para el registro: solo el nombre y el código HTTP, nunca el mensaje (podría traer datos de la petición)
+export function describeGeminiError(error: unknown): string {
+  const name = error instanceof Error ? error.name : "desconocido";
+  const status = geminiErrorStatus(error);
+  return status === undefined ? name : `${name} HTTP ${status}`;
+}
 const DEFAULT_TIMEOUT_MS = 60_000;
 
 // Esquema de la respuesta (JSON). Los nombres en español son los que se piden en el prompt.
@@ -119,13 +132,7 @@ export async function generateCourse(
 
     return mapGeminiCourse(response.text ?? "");
   } catch (error) {
-    // Solo el nombre y el código HTTP: el mensaje podría traer datos de la petición
-    const status = (error as { status?: unknown } | null)?.status;
-    console.error(
-      "Error al generar el curso con Gemini:",
-      error instanceof Error ? error.name : "desconocido",
-      typeof status === "number" ? `HTTP ${status}` : "",
-    );
+    console.error("Error al generar el curso con Gemini:", describeGeminiError(error));
     return { ok: false };
   } finally {
     clearTimeout(timer);

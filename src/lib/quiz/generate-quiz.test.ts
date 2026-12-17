@@ -214,3 +214,50 @@ test("el error registrado no incluye texto de la transcripción", async () => {
   }
   assert.equal(logged.some((line) => line.includes("clave foránea")), false);
 });
+
+
+// Error como el ApiError de @google/genai: el código HTTP va en `status`
+function apiError(status: number): Error {
+  return Object.assign(new Error("texto de la petición que no debe salir en el registro"), { name: "ApiError", status });
+}
+
+test("si Gemini está saturado (503), espera antes del reintento y entrega el segundo intento", async () => {
+  const { client, calls } = fakeClient({ error: apiError(503) }, { text: validQuizJson() });
+  const start = Date.now();
+  const result = await generateQuiz(client, TRANSCRIPT, { retryDelayMs: 60 });
+  assert.equal(result.ok, true);
+  assert.equal(calls.length, 2);
+  assert.ok(Date.now() - start >= 50, "debió esperar antes del reintento");
+});
+
+test("con otros errores el reintento no espera", async () => {
+  const { client, calls } = fakeClient({ error: apiError(429) }, { error: new TypeError("fetch failed") });
+  const start = Date.now();
+  assert.deepEqual(await generateQuiz(client, TRANSCRIPT, { retryDelayMs: 5_000 }), { ok: false });
+  assert.equal(calls.length, 2);
+  assert.ok(Date.now() - start < 2_000, "no debió esperar");
+});
+
+test("si el último intento da 503, no espera de más antes de informar el error", async () => {
+  const { client } = fakeClient({ error: apiError(503) }, { error: apiError(503) });
+  const start = Date.now();
+  assert.deepEqual(await generateQuiz(client, TRANSCRIPT, { retryDelayMs: 300 }), { ok: false });
+  assert.ok(Date.now() - start < 550, "solo debió esperar una vez");
+});
+
+test("al fallar la llamada, el registro trae el nombre del error y el código HTTP, nunca el mensaje", async () => {
+  const original = console.error;
+  const logged: string[] = [];
+  console.error = (...args: unknown[]) => logged.push(args.map(String).join(" "));
+  try {
+    const { client } = fakeClient({ error: apiError(503) }, { error: new TypeError("fetch failed") });
+    await generateQuiz(client, TRANSCRIPT, { retryDelayMs: 0 });
+  } finally {
+    console.error = original;
+  }
+  assert.equal(logged.length, 2);
+  assert.match(logged[0], /^Cuestionario: falló la llamada a Gemini \(intento 1\): ApiError HTTP 503$/);
+  assert.match(logged[1], /\(intento 2\): TypeError$/);
+  assert.equal(logged.join("\n").includes("texto de la petición"), false);
+  assert.equal(logged.join("\n").includes("fetch failed"), false);
+});
