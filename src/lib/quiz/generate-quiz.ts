@@ -1,4 +1,4 @@
-import { GEMINI_MODEL, type GeminiClient } from "../syllabus/generate-course.ts";
+import { describeGeminiError, GEMINI_MODEL, geminiErrorStatus, type GeminiClient } from "../syllabus/generate-course.ts";
 import { QUIZ_CHOICES, type Quiz } from "./schema.ts";
 import { selectSupportedQuestions } from "./select-supported-questions.ts";
 
@@ -10,6 +10,10 @@ const DEFAULT_TIMEOUT_MS = 55_000;
 
 // Primer intento + un reintento (HU11, escenario 3: «lo vuelve a generar o informa el error»)
 const MAX_ATTEMPTS = 2;
+
+// Si Gemini responde 503 (saturado), se espera antes del reintento: seguido casi siempre falla igual.
+// El 503 llega rápido, así que el total sigue por debajo de los 120 s de la página.
+const OVERLOADED_RETRY_DELAY_MS = 5_000;
 
 // Delimita la transcripción dentro del prompt. Se quita de la propia transcripción para que
 // el texto de la clase no pueda «cerrar» el bloque de datos y colar instrucciones.
@@ -77,7 +81,7 @@ export type GenerateQuizResult = { ok: true; quiz: Quiz } | { ok: false };
 export async function generateQuiz(
   client: GeminiClient,
   transcript: string,
-  options: { timeoutMs?: number } = {},
+  options: { timeoutMs?: number; retryDelayMs?: number } = {},
 ): Promise<GenerateQuizResult> {
   // Sin texto no hay de qué preguntar: no se gasta una llamada a la IA
   if (transcript.trim() === "") return { ok: false };
@@ -85,6 +89,7 @@ export async function generateQuiz(
   const prompt = buildPrompt(transcript);
 
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    let overloaded = false;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
     try {
@@ -109,13 +114,14 @@ export async function generateQuiz(
       }
       console.error(`Cuestionario: la respuesta de Gemini no cumple el formato o no tiene respaldo (intento ${attempt}).${stats}`);
     } catch (error) {
-      // Solo el nombre del error: el mensaje podría traer texto de la transcripción
-      console.error(
-        `Cuestionario: falló la llamada a Gemini (intento ${attempt}):`,
-        error instanceof Error ? error.name : "desconocido",
-      );
+      // Nombre y código HTTP (503 saturado, 429 límite de uso), nunca el mensaje: podría traer texto de la transcripción
+      console.error(`Cuestionario: falló la llamada a Gemini (intento ${attempt}):`, describeGeminiError(error));
+      overloaded = geminiErrorStatus(error) === 503;
     } finally {
       clearTimeout(timer);
+    }
+    if (overloaded && attempt < MAX_ATTEMPTS) {
+      await new Promise((resolve) => setTimeout(resolve, options.retryDelayMs ?? OVERLOADED_RETRY_DELAY_MS));
     }
   }
 
