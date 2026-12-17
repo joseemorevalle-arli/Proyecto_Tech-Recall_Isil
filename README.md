@@ -9,7 +9,7 @@ El estudiante sube el sílabo oficial en PDF y el sistema genera su curso con un
 - Next.js 15.5 (App Router, Server Actions), React 19 y TypeScript 5
 - Tailwind CSS 4 y shadcn/ui
 - Firebase Authentication y Cloud Firestore (`firebase-admin` en el servidor)
-- Despliegue: pendiente. En el Sprint 1 la aplicación se ejecuta en local con los emuladores de Firebase
+- Despliegue (desde el 17/12/2026): la app en Vercel (https://recallisil.vercel.app, rama `main`) con el proyecto real de Firebase `recall-isil-74e45`, y el servicio de transcripción en Render (https://recall-isil-transcripcion.onrender.com). En local se sigue usando `npm run demo` con los emuladores
 
 > Se usa Next.js 15.5 y no 15.3 porque la rama 15.3 ya no recibe parches de seguridad (su último parche, 15.3.9, tiene vulnerabilidades críticas conocidas).
 
@@ -51,7 +51,7 @@ Están descritas en `.env.example`, con el origen de cada una.
 | `FIREBASE_API_KEY` | Clave web para el REST de inicio de sesión. Solo servidor, sin `NEXT_PUBLIC_` |
 | `GEMINI_API_KEY` | Clave de la API de Gemini, para generar el curso desde el sílabo (HU06), el resumen (HU10) y el cuestionario (HU11) de una clase. Solo servidor. Es la clave de respaldo: si un administrador carga otra desde el panel, se usa esa |
 | `CONFIG_ENCRYPTION_KEY` | Clave de cifrado (32 bytes en base64) con la que se guarda la clave de Gemini cargada desde el panel administrativo. Solo servidor. Sin ella el panel avisa y no deja guardar |
-| `TRANSCRIPTION_SERVICE_URL` | Dirección del microservicio de transcripción (`recall_isil_api`, en Render) para la HU09. Solo servidor |
+| `TRANSCRIPTION_SERVICE_URL` | Dirección del servicio de transcripción (`recall-isil-transcripcion`, en Render) para la HU09, sin barra al final. Solo servidor |
 | `TRANSCRIPTION_API_KEY` | Clave secreta compartida con el microservicio (la misma que allá se llama `TRANSCRIPTION_API_KEY`; al menos 16 caracteres, mejor 32 bytes aleatorios). Solo servidor |
 | `APP_URL` | Opcional. Dirección pública de la app: después de verificar el correo (HU04), Firebase ofrece volver a `{APP_URL}/cursos`. El dominio tiene que estar en «Dominios autorizados» de Firebase Authentication |
 | `ALLOWED_EMAIL_DOMAINS` | Dominios de correo permitidos para registrarse, separados por comas |
@@ -170,7 +170,9 @@ En la lista de clases, cada clase tiene el botón «Obtener transcripción». Al
 - Tres resultados: **lista** (se guarda y la clase muestra «Transcripción lista»), **sin subtítulos** («Esta grabación no tiene transcripción disponible», no se guarda nada) y **error** (servicio caído, arranque en frío o más de 2 minutos: se muestra el error y el botón pasa a «Reintentar»; el nombre y el enlace de la clase no se tocan).
 - Límite: el VTT que supera ~800 KB no se guarda (Firestore admite 1 MiB por documento). La grabación de prueba pesó ~96 KB.
 - La lista de clases no lee el texto de la transcripción (`select` en `listClasses`); solo si existe. Las HU de resumen y cuestionario la leerán de `transcript`.
-- El microservicio vive en otro repositorio (`recall_isil_api`): allá la clave se configura como `TRANSCRIPTION_API_KEY` y se acepta en la cabecera `x-service-key`.
+- El servicio vive en otro repositorio, `recall-isil-transcripcion` (privado, en `joseemorevalle-arli`), y está en Render: https://recall-isil-transcripcion.onrender.com. Abre la grabación en un Chromium sin ventana (Playwright), escucha la respuesta `/rec/play/vtt` del reproductor de Zoom (prefiere `type=transcript`, la transcripción completa; si no hay, `type=cc`) y devuelve su dirección. Se despliega con Docker sobre la imagen oficial de Playwright, que trae el navegador. Allá la clave también se llama `TRANSCRIPTION_API_KEY` y se acepta en la cabecera `x-service-key`; sin ella el servicio responde 503 a todo pedido. Su README tiene el contrato completo.
+- Render duerme el servicio tras 15 minutos sin uso: el primer pedido después tarda unos 50 s más (la app espera hasta 2 minutos). Antes de una demo, abrir la dirección del servicio un par de minutos antes. `GET /` responde `{ ok: true }`.
+- Reemplaza al microservicio anterior (`recall_isil_api`, en `recall-isil-api-qfj8.onrender.com`), que el 17/12/2026 respondía con un error de Playwright (no tenía el navegador instalado) y no exigía la clave compartida.
 - Casos de prueba y resultados: `docs/pruebas/sprint-2-HU09.md`.
 
 ## Cuestionario de la clase (HU11)
