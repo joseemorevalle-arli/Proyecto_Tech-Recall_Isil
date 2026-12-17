@@ -22,15 +22,15 @@ En el Sprint 1 cada integrante desarrolla 2 HU completas (front y back). **José
 
 ## Stack (no lo cambies sin consultar)
 
-- Next.js 15.3 con App Router, React 19 y TypeScript 5. Carpeta `src/` y alias `@/*`.
+- Next.js 15.5.29 con App Router (se pidió 15.3; ver decisiones técnicas), React 19 y TypeScript 5. Carpeta `src/` y alias `@/*`.
 - Tailwind CSS 4 + shadcn/ui.
 - Route Handlers y Server Actions.
 - Firebase Authentication (correo y contraseña) + Cloud Firestore, con `firebase-admin` en el servidor.
 - Gemini API (modelo Flash, salida JSON con esquema): HU06 en el Sprint 1 y el resto desde el Sprint 2.
 - `pdf2json` para leer los sílabos (HU05).
-- Microservicio Node.js + Puppeteer en Render para obtener la transcripción (HU09, Sprint 2). Su URL se lee de una variable de entorno.
-- Vercel: preview = staging (rama `experimental`), `main` = producción.
-- ESLint 9, GitHub (repositorio `recall-isil`), Jira (proyecto SCRUM) y Figma (prototipos y guía de estilos).
+- Servicio de transcripción `recall-isil-transcripcion` (Node.js + Playwright, con Docker) en Render, en un repositorio aparte (HU09). Su URL y su clave se leen de `TRANSCRIPTION_SERVICE_URL` y `TRANSCRIPTION_API_KEY`.
+- Vercel: `main` = producción (https://recallisil.vercel.app); cada rama subida tiene su vista previa, protegida con el inicio de sesión de Vercel.
+- ESLint 9, GitHub (repositorio `joseemorevalle-arli/Proyecto_Tech-Recall_Isil`), Jira (proyecto SCRUM) y Figma (prototipos y guía de estilos).
 - José trabaja en Windows. Usa comandos que funcionen ahí.
 
 ## Convenciones
@@ -95,6 +95,8 @@ Anota aquí, en una línea cada una, las decisiones que José confirme (por ejem
 - (19/11/2026) Perfil administrativo (HU21 a HU26 en Notion, Sprint 3; fuera del backlog original). El rol vive en `admins/{uid}`, no en `users/{uid}`, porque las reglas dejan al dueño escribir en su propio `users/{uid}` y se lo podría dar él mismo; `admins/` está cerrada a todo cliente en `firestore.rules`. `requireAdmin()` lee ese documento en cada petición (el rol no va en la cookie, así quitarlo corta el acceso al instante), falla cerrado y responde la misma página «no encontrada» que una ruta inexistente. Ruta visible `/administracion`; primer administrador con `npm run make-admin -- correo`. Se mantiene `middleware.ts` (Next 15.5); pasa a `proxy.ts` cuando el equipo suba a Next 16. Riesgo aceptado: la respuesta cruda de Next a quien no es administrador no es idéntica a la de una ruta inexistente (se ve igual en pantalla), así que se puede descubrir que `/administracion` existe; quitar el `layout.tsx` del panel se probó y no lo evita (ver README, riesgos conocidos). Pendiente de confirmar por José.
 
 - (17/12/2026) Despliegue en Vercel (Hobby, Node 26.x) con el proyecto real de Firebase `recall-isil-74e45` (Firestore en nam5). Las funciones de Vercel no permiten `require()` de módulos ES, y `jwks-rsa` (dependencia de `firebase-admin`) hace `require('jose')` con jose 6, que es solo ESM: todas las páginas que cargan `firebase-admin` daban 500. Se fija jose 5 (tiene versión CommonJS) solo para `jwks-rsa` con `overrides` en `package.json`. Se prueba en local con `NODE_OPTIONS=--no-experimental-require-module`. Quitar el override cuando `firebase-admin` o Vercel lo resuelvan.
+
+- (17/12/2026) Servicio de transcripción nuevo, `recall-isil-transcripcion` (repositorio privado en `joseemorevalle-arli`, carpeta local `C:\dev\recall-isil-transcripcion`), en Render: https://recall-isil-transcripcion.onrender.com. Reemplaza a `recall_isil_api` (`recall-isil-api-qfj8`), que no tenía el navegador de Playwright y no exigía la clave. Abre la grabación con Playwright, escucha `/rec/play/vtt` (prefiere `type=transcript`, si no `type=cc`) y devuelve la dirección con el mismo contrato de la app; se despliega con Docker sobre `mcr.microsoft.com/playwright:v1.66.0-noble` (la etiqueta tiene que coincidir con la versión de `playwright` en su `package.json`). Probado por José en producción con una clase real: transcripción, resumen, cuestionario e historial.
 
 ## Reglas académicas (importantes)
 
